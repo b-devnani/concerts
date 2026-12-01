@@ -17,6 +17,8 @@
   const now = new Date();
   const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const parts = s => String(s).split('-').map(Number);
+  // an upcoming show can have `date: TBA` until its date is announced
+  const dated = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
   const utc = s => { const [y, m, d] = parts(s); return Date.UTC(y, m - 1, d); };
   const daysFrom = s => Math.round((utc(s) - utc(TODAY)) / 864e5);
   const dowOf = s => DOW[new Date(utc(s)).getUTCDay()];
@@ -61,8 +63,9 @@
   function build(showsDoc, lists, introDoc, playlistDoc) {
     const shows = (Array.isArray(showsDoc) ? showsDoc : showsDoc.concerts || []).map(c => ({ ...c, date: iso(c.date), end_date: iso(c.end_date) }));
     // a show you've marked Attended is past even on its own date, so a review shows up the same night
-    const isUp = c => String(c.status || '').toLowerCase() !== 'attended' && (c.end_date || c.date) >= TODAY;
-    const up = shows.filter(isUp).sort((a, b) => utc(a.date) - utc(b.date)).map(c => ({
+    // a show whose date isn't out yet (TBA) is upcoming, after the dated ones
+    const isUp = c => String(c.status || '').toLowerCase() !== 'attended' && (!dated(c.date) || (c.end_date || c.date) >= TODAY);
+    const up = shows.filter(isUp).sort((a, b) => (dated(b.date) - dated(a.date)) || (dated(a.date) ? utc(a.date) - utc(b.date) : 0)).map(c => ({
       artist: c.artist, date: c.date, time: c.time, venue: c.venue, city: c.city,
       maybe: String(c.status || '').toLowerCase() === 'maybe', friends: c.companions, tickets: c.link,
       song: c.song, songId: trackId(c.spotify), preview: c.preview || null, length: c.length, photo: artistPhoto(c.artist)
@@ -130,7 +133,7 @@
     const most = D.seen.slice().sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
     const years = D.seen.flatMap(a => a.punches).filter(p => p && p.year).map(p => Number(p.year));
     const backs = [['artists', D.totals.artists], ['performances', D.totals.performances], most ? [most.name, '×' + most.count] : ['', ''], ['live since', years.length ? Math.min(...years) : thisYear()]];
-    const upTile = s => s && { seed: s.artist, small: s.artist, big: `${mon(s.date)} ${day(s.date)}`, photo: s.photo };
+    const upTile = s => s && { seed: s.artist, small: s.artist, big: dated(s.date) ? `${mon(s.date)} ${day(s.date)}` : 'TBA', photo: s.photo };
     const pastTile = s => s && { seed: s.artist, small: s.artist, big: `${s.score}/10`, photo: s.artistPhoto || s.photo };
     // the next two shows and the two latest past shows, preferring past shows that have an artist photo
     const shown = [...new Set([...D.past.filter(s => s.artistPhoto), ...D.past])];
@@ -155,14 +158,15 @@
   }
 
   function upRow(s, i) {
-    const n = daysFrom(s.date);
-    const cd = n === 0 ? 'tonight' : n === 1 ? 'tomorrow' : n < 0 ? 'on now' : `${n} days`;
+    const has = dated(s.date), n = has ? daysFrom(s.date) : null;
+    const cd = !has ? 'date TBA' : n === 0 ? 'tonight' : n === 1 ? 'tomorrow' : n < 0 ? 'on now' : `${n} days`;
+    const meta = [has && `${mon(s.date)} ${day(s.date)}`, s.venue, s.city, s.time && clock(s.time)].filter(Boolean).map(esc).join(' · ');
     const tix = /^https?:\/\//.test(s.tickets || '') ? `<a class="mx-tix" href="${esc(s.tickets)}" target="_blank" rel="noopener">Tickets</a>` : '';
     return `<li class="mx-up${s.maybe ? ' is-maybe' : ''}">
-      <div class="mx-cal" aria-hidden="true"><span>${mon(s.date)}</span><b>${day(s.date)}</b><span>${dowOf(s.date)}</span></div>
+      ${has ? `<div class="mx-cal" aria-hidden="true"><span>${mon(s.date)}</span><b>${day(s.date)}</b><span>${dowOf(s.date)}</span></div>` : '<div class="mx-cal is-tba" aria-hidden="true"><span>date</span><b>TBA</b></div>'}
       <div>
         <div class="mx-top">${art('mx-thumb', s.artist, initials(s.artist), s.photo, s.artist, true)}<h3>${esc(s.artist)}</h3>${s.maybe ? '<span class="mx-chip is-maybe">Maybe</span>' : ''}</div>
-        <span class="mx-meta">${mon(s.date)} ${day(s.date)} · ${esc(s.venue)} · ${esc(s.city)}${s.time ? ' · ' + esc(clock(s.time)) : ''}</span>
+        ${meta ? `<span class="mx-meta">${meta}</span>` : ''}
         <div class="mx-line"><span class="mx-chip">${esc(cd)}</span><span>friends: ${esc(s.friends || 'TBD')}</span>${tix}</div>
         ${s.songId ? `<button class="mx-fav" type="button" data-song="up-${i}" aria-label="Play ${esc(s.song)}"><i>${PLAY}</i><span>${esc(s.song)}</span>${s.length ? `<em>${esc(s.length)}</em>` : ''}</button>` : ''}
       </div></li>`;
