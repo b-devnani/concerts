@@ -126,6 +126,7 @@ body { background: #121212; margin: 0; }
 .mx-cal span { color: var(--mut); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .mx-cal b { font-family: var(--disp); font-size: 21px; font-variant-numeric: tabular-nums; font-weight: var(--disp-w); }
 .mx-up.is-maybe .mx-cal { background: transparent; border: 1.5px dashed var(--hot); }
+.mx-cal.is-tba b { font-size: 17px; letter-spacing: .02em; }
 .mx-top { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 8px; }
 .mx-top h3 { font-family: var(--t-font); font-size: 17px; font-weight: var(--t-w); letter-spacing: -.01em; margin: 0; }
 .mx-thumb { border-radius: 50%; display: grid; flex: none; font-family: var(--cv-font); font-size: 10px; font-weight: var(--cv-w); height: 26px; overflow: hidden; place-items: center; width: 26px; }

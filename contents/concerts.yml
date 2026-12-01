@@ -2,7 +2,7 @@
 # Shows dated today or later appear under "Upcoming"; earlier ones become reviews (so does a show marked Attended, even on its own day).
 #
 # Fields (all optional except artist and date):
-#   artist, date (YYYY-MM-DD), end_date (multi-day festivals), time ("20:00"),
+#   artist, date (YYYY-MM-DD, or TBA until it's announced: the show waits at the end of Upcoming), end_date (multi-day festivals), time ("20:00"),
 #   venue, city, country, genre,
 #   place         short label for punch cards: MSG, BK, NYC, NJ, DC, CHI, LOS, OAK, SF, India, VMAs, Afro+, Stanford, Coachella, Lolla, LID (Lost in Riddim), UIUC, SOB's, Soulection, Central Park, Barclays, Red Bull
 #   status        Maybe for a show you might go to (it gets a "Maybe" tag); leave out when you're definitely going; Attended once you've been
@@ -53,6 +53,13 @@ concerts:
     spotify: https://open.spotify.com/track/47s5hKfwGXliAAB8wKMiNo
     preview: "https://p.scdn.co/mp3-preview/30bf2de7a248132c15e4ac9e32893a8407643841"
     length: "5:35"
+  - artist: Snoh Aalegra
+    pronoun: she
+    date: TBA
+    city: New York
+    country: USA
+    genre: R&B, Soul
+    companions: TBD
   - artist: Dave
     pronoun: he
     date: 2026-05-01
