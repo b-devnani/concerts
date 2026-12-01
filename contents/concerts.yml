@@ -60,6 +60,10 @@ concerts:
     country: USA
     genre: R&B, Soul
     companions: TBD
+    song: Whoa
+    spotify: https://open.spotify.com/track/38EhHqsV5NX9JrC2D2qXNI
+    preview: "https://p.scdn.co/mp3-preview/edb7e52aa710e3925ccc6d01fe872f3be19378c1"
+    length: "3:19"
   - artist: Dave
     pronoun: he
     date: 2026-05-01
