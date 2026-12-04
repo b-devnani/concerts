@@ -23,21 +23,6 @@
 #   preview       Spotify's 30-second clip of that song, which the player plays; python3 tools/clips.py fills it in
 #   length        that song's length, e.g. "3:27" (shown on the player before it plays)
 concerts:
-  - artist: Brent Faiyaz
-    pronoun: he
-    date: 2026-12-03
-    time: "20:00"
-    venue: Barclays Center
-    city: Brooklyn
-    place: Barclays
-    country: USA
-    genre: R&B
-    companions: TBD
-    link: https://www.barclayscenter.com/events/detail/brent-faiyaz-2026
-    song: Stay Down
-    spotify: https://open.spotify.com/track/4mwiRPRAUSSFD6lJ86m98B
-    preview: "https://p.scdn.co/mp3-preview/d0056d615a9424260de01a36bb3e1ea570056fef"
-    length: "3:27"
   - artist: Cleo Sol
     pronoun: she
     date: 2027-04-13
