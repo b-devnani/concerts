@@ -40,11 +40,14 @@ concerts:
     length: "5:35"
   - artist: Snoh Aalegra
     pronoun: she
-    date: TBA
-    city: New York
+    date: 2027-05-22
+    venue: Barclays Center
+    city: Brooklyn
+    place: Barclays
     country: USA
     genre: R&B, Soul
     companions: TBD
+    link: https://www.ticketmaster.com/snoh-aalegra-tickets/artist/2409084
     song: Whoa
     spotify: https://open.spotify.com/track/38EhHqsV5NX9JrC2D2qXNI
     preview: "https://p.scdn.co/mp3-preview/edb7e52aa710e3925ccc6d01fe872f3be19378c1"
