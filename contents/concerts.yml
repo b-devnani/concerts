@@ -259,6 +259,7 @@ concerts:
     status: Attended
     hook: "IM FEELING ODOLASTICCCCCC"
     seen_as: genias
+    photo: static/img/artists/genias.jpg
     rating: 9
     price: "$25"
     companions: Alone
