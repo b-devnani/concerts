@@ -7,6 +7,7 @@
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>';
+  const PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.5v13L8.5 12zM7.5 5.5H5.3v13h2.2z"/></svg>';
   const NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9.5-6.5zM16.5 5.5h2.2v13h-2.2z"/></svg>';
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.6 9l6.2.6-4.7 4.1 1.4 6.1L12 16.6l-5.5 3.2 1.4-6.1-4.7-4.1L9.4 9z"/></svg>';
   const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5v10.2a3.3 3.3 0 1 0 2 3V8.4l7-1.6v6.1a3.3 3.3 0 1 0 2 3V3.6z"/></svg>';
@@ -29,7 +30,7 @@
     if (c.endDate) return `${mon(c.date)} ${day(c.date)} – ${mon(c.endDate) === mon(c.date) ? '' : mon(c.endDate) + ' '}${day(c.endDate)}, ${y}`;
     return `${mon(c.date)} ${day(c.date)}, ${y}`;
   };
-  const clock = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+  const clock = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}\u00A0${h < 12 ? 'AM' : 'PM'}`; };
 
   /* ---------- names, photos and made-up covers ---------- */
   // an artist's photo lives at static/img/artists/<slug>.jpg, e.g. "Aminé" → amine.jpg, "D’Banj" → dbanj.jpg
@@ -133,7 +134,7 @@
     const most = D.seen.slice().sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
     const years = D.seen.flatMap(a => a.punches).filter(p => p && p.year).map(p => Number(p.year));
     const backs = [['artists', D.totals.artists], ['performances', D.totals.performances], most ? [most.name, '×' + most.count] : ['', ''], ['live since', years.length ? Math.min(...years) : thisYear()]];
-    const upTile = s => s && { seed: s.artist, small: s.artist, big: dated(s.date) ? `${mon(s.date)} ${day(s.date)}` : 'TBA', photo: s.photo };
+    const upTile = s => s && { seed: s.artist, small: s.artist, big: dated(s.date) ? `${mon(s.date)}\u00A0${day(s.date)}` : 'TBA', photo: s.photo };
     const pastTile = s => s && { seed: s.artist, small: s.artist, big: `${s.score}/10`, photo: s.artistPhoto || s.photo };
     // the next two shows and the two latest past shows, preferring past shows that have an artist photo
     const shown = [...new Set([...D.past.filter(s => s.artistPhoto), ...D.past])];
@@ -183,19 +184,25 @@
 
   function sideA() {
     return `<header class="pl-head">
-        <button class="pl-mosaic" type="button" aria-label="Turn the cover over">${mosaic()}</button>
-        <h1 class="pl-title">concerts</h1>
-        <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${seenThisYear()}</b> seen this year</p>
+        <div class="pl-head-in">
+          <button class="pl-mosaic" type="button" aria-label="Turn the cover over">${mosaic()}</button>
+          <div class="pl-head-copy">
+            <h1 class="pl-title">concerts</h1>
+            <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${seenThisYear()}</b> seen this year</p>
+          </div>
+        </div>
       </header>
-      <section class="mx-blk" aria-label="Upcoming">
-        <h2 class="mx-h"><span class="pl-lt">upcoming</span> <small>${D.up.length} ${D.up.length === 1 ? 'show' : 'shows'}</small></h2>
-        <ol class="mx-list">${D.up.length ? D.up.map(upRow).join('') : '<li class="empty">Nothing booked yet.</li>'}</ol>
-      </section>
-      <section class="mx-blk" aria-label="Been there">
-        <h2 class="mx-h"><span class="pl-lt">been there</span> <small>${thisYear()}</small></h2>
-        <ol class="mx-list">${D.past.map(pastRow).join('')}</ol>
-      </section>
-      ${shout()}`;
+      <div class="pl-wrap">
+        <section class="mx-blk" aria-label="Upcoming">
+          <h2 class="mx-h"><span class="pl-lt">upcoming</span> <small>${D.up.length} ${D.up.length === 1 ? 'show' : 'shows'}</small></h2>
+          <ol class="mx-list mx-up-list">${D.up.length ? D.up.map(upRow).join('') : '<li class="empty">Nothing booked yet.</li>'}</ol>
+        </section>
+        <section class="mx-blk" aria-label="Been there">
+          <h2 class="mx-h"><span class="pl-lt">been there</span> <small>${thisYear()}</small></h2>
+          <ol class="mx-list mx-past-list">${D.past.map(pastRow).join('')}</ol>
+        </section>
+        ${shout()}
+      </div>`;
   }
   // the thank-you line at the very bottom of each side
   function shout() {
@@ -226,24 +233,37 @@
     const sh = $('.mx-sheet');
     sh.innerHTML = `<div class="mx-grab" aria-hidden="true"></div>
       <button type="button" class="mx-x" aria-label="Close">✕</button>
-      ${art('mx-shcov', s.artist, initials(s.artist), s.photo, s.artist)}
-      ${s.genre ? `<p class="mx-kick">${esc(s.genre)}</p>` : ''}
-      <h3 class="mx-shtitle">${esc(s.artist)}</h3>
-      <span class="mx-meta">${esc(s.venue)}, ${esc(s.city)} · ${esc(when(s))}</span>
-      <div class="mx-shscore"><b>${sc || '–'}</b><span>/10</span></div>
-      ${story(s) ? `<p class="mx-said">${story(s)}</p>` : ''}
-      ${sets.length ? `<dl class="mx-sets">${sets.join('')}</dl>` : ''}`;
+      <div class="mx-sh-grid">
+        <div class="mx-sh-media">
+          ${art('mx-shcov', s.artist, initials(s.artist), s.photo, s.artist)}
+        </div>
+        <div class="mx-sh-body">
+          ${s.genre ? `<p class="mx-kick">${esc(s.genre)}</p>` : ''}
+          <h3 class="mx-shtitle">${esc(s.artist)}</h3>
+          <span class="mx-meta">${esc(s.venue)}, ${esc(s.city)} · ${esc(when(s))}</span>
+          <div class="mx-shscore"><b>${sc || '–'}</b><span>/10</span></div>
+          ${story(s) ? `<p class="mx-said">${story(s)}</p>` : ''}
+          ${sets.length ? `<dl class="mx-sets">${sets.join('')}</dl>` : ''}
+        </div>
+      </div>`;
     recolor(sh);
     // the blurred copy behind the picture; a full address, since a url() in a variable resolves against the stylesheet's folder
     if (s.photo) $('.mx-shcov', sh).style.setProperty('--ph', `url(${JSON.stringify(new URL(s.photo, document.baseURI).href)})`);
+    $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
+    if (from && from.classList) from.classList.add('is-active');
     sheetFrom = from || null;
     sh.hidden = false; sh.scrollTop = 0;
+    const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
+    root.classList.add('has-sheet');
     $('.mx-x', sh).focus({ preventScroll: true });
   }
   function closeSheet(restore = true) {
     const sh = $('.mx-sheet');
     if (sh.hidden) return;
     sh.hidden = true;
+    const bd = $('.mx-backdrop'); if (bd) bd.hidden = true;
+    root.classList.remove('has-sheet');
+    $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     if (restore && sheetFrom && root.contains(sheetFrom)) sheetFrom.focus({ preventScroll: true });
     sheetFrom = null;
   }
@@ -289,26 +309,32 @@
     </li>`).join('');
   }
   function sideB() {
-    return `<div class="pl-b-head"><h2><span class="pl-lt">all-time</span></h2><p>${D.totals.artists} artists · ${D.totals.performances} performances</p></div>
-      <div class="mx-chips" role="group" aria-label="Show">
-        <button class="mx-fchip" type="button" data-filter="all" aria-pressed="true">all</button>
-        <button class="mx-fchip" type="button" data-filter="die" aria-pressed="false">need to see</button>
-        <button class="mx-fchip" type="button" data-filter="tag" aria-pressed="false">tag along</button>
-        <button class="mx-fchip" type="button" data-filter="seen" aria-pressed="false">seen</button>
-      </div>
-      ${pinned(D.dieList, 'die')}
-      ${pinned(D.tagAlong, 'tag')}
-      <div class="mx-seenwrap">
-        <div class="pl-sort"><h3><span class="pl-lt">artists i've seen</span></h3>
-          <button class="pl-sortbtn" type="button" data-sort="az" aria-pressed="true">A–Z</button>
-          <button class="pl-sortbtn" type="button" data-sort="most" aria-pressed="false">Most seen</button>
-          <button class="pl-sortbtn" type="button" data-sort="top" aria-pressed="false" aria-label="Highest rating">Highest</button>
-          <button class="pl-sortbtn" type="button" data-sort="avg" aria-pressed="false" aria-label="Highest average rating">Highest avg</button>
+    return `<div class="pl-b-band"><div class="pl-wrap">
+        <div class="pl-b-head"><h2><span class="pl-lt">all-time</span></h2><p>${D.totals.artists} artists · ${D.totals.performances} performances</p></div>
+        <div class="mx-chips" role="group" aria-label="Show">
+          <button class="mx-fchip" type="button" data-filter="all" aria-pressed="true">all</button>
+          <button class="mx-fchip" type="button" data-filter="die" aria-pressed="false">need to see</button>
+          <button class="mx-fchip" type="button" data-filter="tag" aria-pressed="false">tag along</button>
+          <button class="mx-fchip" type="button" data-filter="seen" aria-pressed="false">seen</button>
         </div>
-        <ul class="pl-artists">${artistRows()}</ul>
-      </div>
-      ${D.credits ? `<p class="pl-credits">${esc(D.credits)}</p>` : ''}
-      ${shout()}`;
+      </div></div>
+      <div class="pl-wrap">
+        <div class="mx-pins" data-filter="all">
+          ${pinned(D.dieList, 'die')}
+          ${pinned(D.tagAlong, 'tag')}
+        </div>
+        <div class="mx-seenwrap">
+          <div class="pl-sort"><h3><span class="pl-lt">artists i've seen</span></h3>
+            <button class="pl-sortbtn" type="button" data-sort="az" aria-pressed="true">A–Z</button>
+            <button class="pl-sortbtn" type="button" data-sort="most" aria-pressed="false">Most seen</button>
+            <button class="pl-sortbtn" type="button" data-sort="top" aria-pressed="false" aria-label="Highest rating">Highest</button>
+            <button class="pl-sortbtn" type="button" data-sort="avg" aria-pressed="false" aria-label="Highest average rating">Highest avg</button>
+          </div>
+          <ul class="pl-artists">${artistRows()}</ul>
+        </div>
+        ${D.credits ? `<p class="pl-credits">${esc(D.credits)}</p>` : ''}
+        ${shout()}
+      </div>`;
   }
   function setPin(key, open) {
     const pin = $(`.mx-${key}`);
@@ -318,6 +344,8 @@
   }
   function applyFilter(f) {
     $$('.mx-fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+    const pins = $('.mx-pins');
+    if (pins) { pins.dataset.filter = f; pins.hidden = f === 'seen'; }
     $('.mx-die').hidden = !(f === 'all' || f === 'die');
     $('.mx-tag').hidden = !(f === 'all' || f === 'tag');
     $('.mx-seenwrap').hidden = !(f === 'all' || f === 'seen');
@@ -347,20 +375,24 @@
       ${c.review ? `<div class="pl-fav-rev" id="fc-${i}" hidden>${String(c.review).split('\n').map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     </li>`).join('');
   function aboutHtml() {
-    return `<button class="pl-about-close" type="button" aria-label="Close about"><b aria-hidden="true">×</b> close</button>
-      <div class="pl-about-head">
-        ${D.me ? `<span class="pl-me ph has-photo">${photo(D.me, '')}</span>` : ''}
-        <div><h2 tabindex="-1">about</h2>
-        <p class="pl-about-sub">${D.up.length} upcoming · ${seenThisYear()} seen this year · ${D.totals.artists} artists all-time</p></div>
-      </div>
-      <div class="pl-ab-tabs" role="tablist" aria-label="About">
-        <button class="pl-ab-tab" type="button" role="tab" aria-selected="true" aria-controls="ab-intro" data-panel="intro">about</button>
-        ${D.favArtists.length ? '<button class="pl-ab-tab" type="button" role="tab" aria-selected="false" aria-controls="ab-artists" data-panel="artists">fav artists</button>' : ''}
-        ${D.favConcerts.length ? '<button class="pl-ab-tab" type="button" role="tab" aria-selected="false" aria-controls="ab-concerts" data-panel="concerts">fav concerts</button>' : ''}
-      </div>
-      <div class="pl-desc" id="ab-intro" role="tabpanel" data-panel="intro">${introHtml()}</div>
-      <div id="ab-artists" role="tabpanel" aria-label="fav artists" data-panel="artists" hidden><ol class="pl-favs">${favArtistRows()}</ol>${favAlso()}</div>
-      <ol class="pl-favs" id="ab-concerts" role="tabpanel" aria-label="fav concerts" data-panel="concerts" hidden>${favConcertRows()}</ol>`;
+    return `<div class="pl-about-in">
+        <button class="pl-about-close" type="button" aria-label="Close about"><b aria-hidden="true">×</b> close</button>
+        <div class="pl-about-head">
+          ${D.me ? `<span class="pl-me ph has-photo">${photo(D.me, '')}</span>` : ''}
+          <div><h2 tabindex="-1">about</h2>
+          <p class="pl-about-sub">${D.up.length} upcoming · ${seenThisYear()} seen this year · ${D.totals.artists} artists all-time</p></div>
+        </div>
+        <div class="pl-ab-tabs" role="tablist" aria-label="About">
+          <button class="pl-ab-tab" type="button" role="tab" aria-selected="true" aria-controls="ab-intro" data-panel="intro">about</button>
+          ${D.favArtists.length ? '<button class="pl-ab-tab" type="button" role="tab" aria-selected="false" aria-controls="ab-artists" data-panel="artists">fav artists</button>' : ''}
+          ${D.favConcerts.length ? '<button class="pl-ab-tab" type="button" role="tab" aria-selected="false" aria-controls="ab-concerts" data-panel="concerts">fav concerts</button>' : ''}
+        </div>
+        <div class="pl-about-grid">
+          <div class="pl-desc" id="ab-intro" role="tabpanel" data-panel="intro">${introHtml()}</div>
+          ${D.favArtists.length ? `<div id="ab-artists" role="tabpanel" aria-label="fav artists" data-panel="artists" hidden><h3 class="pl-ab-sec-h">fav artists</h3><ol class="pl-favs">${favArtistRows()}</ol>${favAlso()}</div>` : ''}
+          ${D.favConcerts.length ? `<div id="ab-concerts" role="tabpanel" aria-label="fav concerts" data-panel="concerts" hidden><h3 class="pl-ab-sec-h">fav concerts</h3><ol class="pl-favs">${favConcertRows()}</ol></div>` : ''}
+        </div>
+      </div>`;
   }
   function toggleFavReview(btn) {
     const open = btn.getAttribute('aria-expanded') !== 'true';
@@ -369,10 +401,21 @@
       b.setAttribute('aria-expanded', String(on)); if (rev) rev.hidden = !on;
     });
   }
-  function showAboutPanel(name) {
-    $$('.pl-ab-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.panel === name)));
-    $$('.pl-about [role="tabpanel"]').forEach(el => { el.hidden = el.dataset.panel !== name; });
+  let aboutTab = 'intro';
+  const wideAbout = window.matchMedia('(min-width: 960px)');
+  function syncAboutLayout() {
+    if (wideAbout.matches) {
+      $$('.pl-about [role="tabpanel"]').forEach(el => { el.hidden = false; });
+      root.classList.remove('is-tight', 'is-tighter');
+      return;
+    }
+    $$('.pl-ab-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.panel === aboutTab)));
+    $$('.pl-about [role="tabpanel"]').forEach(el => { el.hidden = el.dataset.panel !== aboutTab; });
     fitAbout();
+  }
+  function showAboutPanel(name) {
+    aboutTab = name;
+    syncAboutLayout();
   }
   // the intro should fit one screen: if it runs past the bottom, the text steps down a size (twice at most).
   // The screen is measured with the browser's bars showing (100svh), and the size is picked again only when the width
@@ -389,6 +432,7 @@
   let fitWidth = 0;
   function fitAbout() {
     root.classList.remove('is-tight', 'is-tighter');
+    if (wideAbout.matches || window.innerWidth >= 680) return;
     const intro = $('#ab-intro'), foot = intro && intro.lastElementChild;
     if (!intro || intro.hidden || !foot) return;
     fitWidth = window.innerWidth;
@@ -407,7 +451,7 @@
     aboutScroll = window.scrollY;
     $('.pl-a').hidden = true; $('.pl-b').hidden = true; $('.pl-about').hidden = false;
     root.classList.add('is-about'); $('.pl-who').setAttribute('aria-expanded', 'true');
-    window.scrollTo(0, 0); fitAbout();
+    window.scrollTo(0, 0); syncAboutLayout();
     $('.pl-about-close').focus({ preventScroll: true });
   }
   function closeAbout(restore = true) {
@@ -461,6 +505,7 @@
   function randomSong() { let s = cur; while (queue.length > 1 && s === cur) s = queue[Math.floor(Math.random() * queue.length)]; return s || queue[0]; }
   function mini() {
     return `<div class="pl-mini-swipe" aria-roledescription="swipe to change song" tabindex="0"><span class="pl-mini-cover"></span><div style="min-width:0"><div class="pl-mini-t"></div><div class="pl-mini-a"></div></div></div>
+      <button class="pl-icon pl-mini-prev" type="button" aria-label="Previous song" disabled>${PREV}</button>
       <button class="pl-icon pl-mini-next" type="button" aria-label="Next song">${NEXT}</button>
       <button class="pl-mini-play" type="button">${PLAY}</button>
       <span class="pl-mini-bar" aria-hidden="true"><i></i></span>`;
@@ -477,6 +522,8 @@
     btn.innerHTML = on ? PAUSE : PLAY;
     btn.classList.toggle('is-on', on);
     btn.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} ${cur.title} by ${cur.artists}`);
+    const prevBtn = $('.pl-mini-prev');
+    if (prevBtn) prevBtn.disabled = history.length === 0;
     $$('.mx-fav').forEach(b => {
       const s = songFor(b.dataset.song), mine = on && s && s.id === cur.id;
       b.querySelector('i').innerHTML = mine ? PAUSE : PLAY;
@@ -607,9 +654,10 @@
       mosaicBtn.classList.remove('is-flipping'); void mosaicBtn.offsetWidth; mosaicBtn.classList.add('is-flipping');
       return mosaicBtn.classList.toggle('is-turned');
     }
-    if (t.closest('.mx-x')) return closeSheet();
+    if (t.closest('.mx-x') || t.closest('.mx-backdrop')) return closeSheet();
     const row = t.closest('.mx-past');
     if (row) return openSheet(Number(row.dataset.i), row);
+    if (t.closest('.pl-mini-prev')) return prevSong();
     if (t.closest('.pl-mini-next')) return nextSong();
     if (t.closest('.pl-mini-play')) return togglePlay();
     const chip = t.closest('.mx-fchip');
@@ -624,11 +672,12 @@
       recolor($('.pl-artists'));
     }
   });
-  root.addEventListener('keydown', e => {
+  document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (!$('.mx-sheet').hidden) { e.preventDefault(); closeSheet(); }
     else if (aboutOpen()) { e.preventDefault(); closeAbout(); }
   });
+  wideAbout.addEventListener('change', () => { if (D && aboutOpen()) syncAboutLayout(); });
   window.addEventListener('resize', () => { if (D && aboutOpen() && window.innerWidth !== fitWidth) fitAbout(); });
 
   /* ---------- load ---------- */
