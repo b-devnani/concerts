@@ -68,13 +68,13 @@
     const isUp = c => String(c.status || '').toLowerCase() !== 'attended' && (!dated(c.date) || (c.end_date || c.date) >= TODAY);
     const up = shows.filter(isUp).sort((a, b) => (dated(b.date) - dated(a.date)) || (dated(a.date) ? utc(a.date) - utc(b.date) : 0)).map(c => ({
       artist: c.artist, date: c.date, time: c.time, venue: c.venue, city: c.city,
-      maybe: String(c.status || '').toLowerCase() === 'maybe', friends: c.companions, tickets: c.link,
+      maybe: String(c.status || '').toLowerCase() === 'maybe', friends: c.companions, tickets: c.link, notes: c.notes || null,
       song: c.song, songId: trackId(c.spotify), preview: c.preview || null, length: c.length, photo: artistPhoto(c.artist)
     }));
     const past = shows.filter(c => !isUp(c)).sort((a, b) => utc(b.date) - utc(a.date)).map(c => ({
       artist: c.artist, date: c.date, endDate: c.end_date || null, venue: c.venue, city: c.city, genre: c.genre,
       score: c.rating, price: c.price, friends: c.companions, pronoun: String(c.pronoun || '').trim().toLowerCase(),
-      highlights: c.highlights, wishlist: c.wishlist, review: c.review, hook: c.hook,
+      highlights: c.highlights, wishlist: c.wishlist, review: c.review, hook: c.hook, notes: c.notes || null,
       photo: c.photo || null, artistPhoto: c.seen_as ? artistPhoto(c.seen_as) : null
     }));
 
@@ -158,6 +158,12 @@
     }).join('');
   }
 
+  function pastYearsLabel() {
+    const yrs = [...new Set(D.past.filter(s => dated(s.date)).map(s => parts(s.date)[0]))].sort((a, b) => a - b);
+    if (!yrs.length) return String(thisYear());
+    return yrs.length === 1 ? String(yrs[0]) : `${yrs[0]}–${yrs[yrs.length - 1]}`;
+  }
+
   function upRow(s, i) {
     const has = dated(s.date), n = has ? daysFrom(s.date) : null;
     const cd = !has ? 'date TBA' : n === 0 ? 'tonight' : n === 1 ? 'tomorrow' : n < 0 ? 'on now' : `${n} days`;
@@ -168,24 +174,26 @@
       <div>
         <div class="mx-top">${art('mx-thumb', s.artist, initials(s.artist), s.photo, s.artist, true)}<h3>${esc(s.artist)}</h3>${s.maybe ? '<span class="mx-chip is-maybe">Maybe</span>' : ''}</div>
         ${meta ? `<span class="mx-meta">${meta}</span>` : ''}
+        ${s.notes ? `<span class="mx-meta">${esc(s.notes)}</span>` : ''}
         <div class="mx-line"><span class="mx-chip">${esc(cd)}</span><span>friends: ${esc(s.friends || 'TBD')}</span>${tix}</div>
         ${s.songId ? `<button class="mx-fav" type="button" data-song="up-${i}" aria-label="Play ${esc(s.song)}"><i>${PLAY}</i><span>${esc(s.song)}</span>${s.length ? `<em>${esc(s.length)}</em>` : ''}</button>` : ''}
       </div></li>`;
   }
 
   function pastRow(s, i) {
-    const sc = Number(s.score);
+    const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
+    const sc = hasScore ? Number(s.score) : null;
     return `<li><button type="button" class="mx-past" data-i="${i}" aria-haspopup="dialog">
       ${art('mx-cov', s.artist, initials(s.artist), s.photo, s.artist)}
       <span class="mx-main"><b>${esc(s.artist)}</b><span class="mx-meta">${esc(when(s))} · ${esc(s.venue)}</span>${s.hook ? `<span class="mx-hl mx-hook">${esc(s.hook)}</span>` : s.highlights ? `<span class="mx-hl">${esc(asText(s.highlights))}</span>` : ''}</span>
-      <span class="mx-score" aria-label="${sc} out of 10"><b>${sc || '–'}</b><small>/10</small></span>
+      <span class="mx-score" aria-label="${hasScore ? `${sc} out of 10` : 'Not rated'}"><b>${hasScore ? sc : '–'}</b><small>/10</small></span>
     </button></li>`;
   }
 
   function sideA() {
     return `<header class="pl-head">
         <div class="pl-head-in">
-          <button class="pl-mosaic" type="button" aria-label="Turn the cover over">${mosaic()}</button>
+          <button class="pl-mosaic" type="button" aria-pressed="false" aria-label="Turn the cover over">${mosaic()}</button>
           <div class="pl-head-copy">
             <h1 class="pl-title">concerts</h1>
             <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${seenThisYear()}</b> seen this year</p>
@@ -198,7 +206,7 @@
           <ol class="mx-list mx-up-list">${D.up.length ? D.up.map(upRow).join('') : '<li class="empty">Nothing booked yet.</li>'}</ol>
         </section>
         <section class="mx-blk" aria-label="Been there">
-          <h2 class="mx-h"><span class="pl-lt">been there</span> <small>${thisYear()}</small></h2>
+          <h2 class="mx-h"><span class="pl-lt">been there</span> <small>${pastYearsLabel()}</small></h2>
           <ol class="mx-list mx-past-list">${D.past.map(pastRow).join('')}</ol>
         </section>
         ${shout()}
@@ -214,6 +222,7 @@
 
   /* ---------- a past show's sheet ---------- */
   let sheetFrom = null;
+  const modalScreen = window.matchMedia('(min-width: 768px)');
   function story(c) {
     const f = c.friends, p = c.price && String(c.price).trim();
     const who = !f ? '' : /^(alone|solo)$/i.test(f) ? 'I went solo' : `I went with <b>${esc(f)}</b>`;
@@ -224,12 +233,14 @@
   }
   function openSheet(i, from) {
     const s = D.past[i]; if (!s) return;
-    const sc = Number(s.score);
+    const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
+    const sc = hasScore ? Number(s.score) : null;
     const wish = s.pronoun === 'he' ? 'Wish He Performed' : s.pronoun === 'she' ? 'Wish She Performed' : "Wish I'd Heard";
     const sets = [];
     if (s.highlights) sets.push(`<div><dt>The highlights</dt><dd>${esc(asText(s.highlights))}</dd></div>`);
     if (s.wishlist) sets.push(`<div><dt>${wish}</dt><dd>${esc(asText(s.wishlist))}</dd></div>`);
     if (s.review) sets.push(`<div><dt>Review</dt><dd>${String(s.review).split('\n').filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('')}</dd></div>`);
+    if (s.notes) sets.push(`<div><dt>Notes</dt><dd>${esc(s.notes)}</dd></div>`);
     const sh = $('.mx-sheet');
     sh.innerHTML = `<div class="mx-grab" aria-hidden="true"></div>
       <button type="button" class="mx-x" aria-label="Close">✕</button>
@@ -241,7 +252,7 @@
           ${s.genre ? `<p class="mx-kick">${esc(s.genre)}</p>` : ''}
           <h3 class="mx-shtitle">${esc(s.artist)}</h3>
           <span class="mx-meta">${esc(s.venue)}, ${esc(s.city)} · ${esc(when(s))}</span>
-          <div class="mx-shscore"><b>${sc || '–'}</b><span>/10</span></div>
+          <div class="mx-shscore"><b>${hasScore ? sc : '–'}</b><span>/10</span></div>
           ${story(s) ? `<p class="mx-said">${story(s)}</p>` : ''}
           ${sets.length ? `<dl class="mx-sets">${sets.join('')}</dl>` : ''}
         </div>
@@ -252,17 +263,21 @@
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     if (from && from.classList) from.classList.add('is-active');
     sheetFrom = from || null;
+    sh.setAttribute('aria-modal', String(modalScreen.matches));
     sh.hidden = false; sh.scrollTop = 0;
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
     root.classList.add('has-sheet');
+    document.documentElement.classList.add('modal-open');
     $('.mx-x', sh).focus({ preventScroll: true });
   }
   function closeSheet(restore = true) {
     const sh = $('.mx-sheet');
     if (sh.hidden) return;
     sh.hidden = true;
+    sh.setAttribute('aria-modal', 'false');
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = true;
     root.classList.remove('has-sheet');
+    document.documentElement.classList.remove('modal-open');
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     if (restore && sheetFrom && root.contains(sheetFrom)) sheetFrom.focus({ preventScroll: true });
     sheetFrom = null;
@@ -554,7 +569,10 @@
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b), l0 = (max + min) / 2, d = max - min;
     let h = 0, s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0;
-    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    if (d) {
+      h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      if (h < 0) h += 6;
+    }
     const s = s0 < 0.08 ? s0 : Math.max(s0, 0.45), l = Math.min(Math.max(l0, 0.34), 0.58);
     const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h % 2 + 2) % 2 - 1)), m = l - c / 2;
     const [R, G, B] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
@@ -625,13 +643,15 @@
       if (x0 === null) return;
       x0 = null; sw.classList.remove('is-drag');
       if (dx < -48) nextSong(); else if (dx > 48) prevSong();
-      sw.style.transition = 'transform .25s ease, opacity .25s ease';
-      sw.style.transform = ''; sw.style.opacity = '';
-      setTimeout(() => { sw.style.transition = ''; }, 260);
+      if (dx !== 0) {
+        sw.style.transition = 'transform .25s ease, opacity .25s ease';
+        sw.style.transform = ''; sw.style.opacity = '';
+        setTimeout(() => { sw.style.transition = ''; }, 260);
+      }
     };
     sw.addEventListener('pointerup', end);
     sw.addEventListener('pointercancel', end);
-    sw.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') nextSong(); if (e.key === 'ArrowRight') prevSong(); });
+    sw.addEventListener('keydown', e => { if (e.key === 'ArrowRight') nextSong(); if (e.key === 'ArrowLeft') prevSong(); });
   }
 
   /* ---------- events ---------- */
@@ -652,7 +672,9 @@
     if (mosaicBtn) {
       // restart the swing, and swap sides (the CSS does the swap halfway through each tile's swing)
       mosaicBtn.classList.remove('is-flipping'); void mosaicBtn.offsetWidth; mosaicBtn.classList.add('is-flipping');
-      return mosaicBtn.classList.toggle('is-turned');
+      const turned = mosaicBtn.classList.toggle('is-turned');
+      mosaicBtn.setAttribute('aria-pressed', String(turned));
+      return;
     }
     if (t.closest('.mx-x') || t.closest('.mx-backdrop')) return closeSheet();
     const row = t.closest('.mx-past');

@@ -160,7 +160,10 @@ body { background: #121212; margin: 0; }
 .mx-dock > * { pointer-events: auto; }
 /* about hides the player; a song started there (Hollup) keeps playing */
 .app.is-about .mx-dock { display: none; }
-.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px var(--r) var(--r); box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; }
+.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px var(--r) var(--r); box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; scrollbar-color: var(--s3) transparent; scrollbar-width: thin; }
+.mx-sheet::-webkit-scrollbar { width: 6px; }
+.mx-sheet::-webkit-scrollbar-track { background: transparent; }
+.mx-sheet::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 999px; }
 .mx-grab { background: var(--s3); border-radius: 3px; height: 4px; margin: 0 auto 10px; width: 38px; }
 /* the close button sits 8px inside the cover's top-right corner */
 .mx-x { background: rgba(0, 0, 0, .55); border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: grid; height: 40px; place-items: center; position: absolute; right: 26px; top: 30px; transition: background .18s; width: 40px; z-index: 2; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -430,7 +433,10 @@ body { background: #121212; margin: 0; }
 
 /* ---------- desktop show details modal (>= 768px) ---------- */
 @media (min-width: 768px) {
-  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); left: 50%; max-height: min(82vh, 700px); padding: 28px; position: fixed; top: 50%; transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
+  html { scrollbar-gutter: stable; }
+  html.modal-open, html.modal-open body { overflow: hidden; }
+  .app.has-sheet .mx-dock { left: 0; position: fixed; right: 0; }
+  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); left: 50%; max-height: min(calc(100dvh - 124px), 680px); padding: 28px; position: fixed; top: calc(50% - 34px); transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
   .mx-grab { display: none; }
   .mx-x { right: 18px; top: 18px; }
   .mx-sh-grid { align-items: start; display: grid; gap: 28px; grid-template-columns: 300px minmax(0, 1fr); }
