@@ -11,6 +11,8 @@
   const NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9.5-6.5zM16.5 5.5h2.2v13h-2.2z"/></svg>';
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.6 9l6.2.6-4.7 4.1 1.4 6.1L12 16.6l-5.5 3.2 1.4-6.1-4.7-4.1L9.4 9z"/></svg>';
   const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5v10.2a3.3 3.3 0 1 0 2 3V8.4l7-1.6v6.1a3.3 3.3 0 1 0 2 3V3.6z"/></svg>';
+  const SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a7 7 0 1 0 4.3 12.5l4.4 4.4 1.4-1.4-4.4-4.4A7 7 0 0 0 10.5 3.5zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>';
+  const EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14V4zM6 6h5v2H8v8h8v-3h2v5H6V6z"/></svg>';
 
   /* ---------- dates ---------- */
   // js-yaml reads 2026-10-30 as a Date at UTC midnight; everything here works on "YYYY-MM-DD" strings
@@ -186,14 +188,15 @@
     return `<li><button type="button" class="mx-past" data-i="${i}" aria-haspopup="dialog">
       ${art('mx-cov', s.artist, initials(s.artist), s.photo, s.artist)}
       <span class="mx-main"><b>${esc(s.artist)}</b><span class="mx-meta">${esc(when(s))} · ${esc(s.venue)}</span>${s.hook ? `<span class="mx-hl mx-hook">${esc(s.hook)}</span>` : s.highlights ? `<span class="mx-hl">${esc(asText(s.highlights))}</span>` : ''}</span>
-      <span class="mx-score" aria-label="${hasScore ? `${sc} out of 10` : 'Not rated'}"><b>${hasScore ? sc : '–'}</b><small>/10</small></span>
+      <span class="mx-score${hasScore ? holeCls(sc) : ''}" aria-label="${hasScore ? `${sc} out of 10` : 'Not rated'}"><b>${hasScore ? sc : '–'}</b><small>/10</small></span>
+      <span class="mx-past-go" aria-hidden="true">›</span>
     </button></li>`;
   }
 
   function sideA() {
     return `<header class="pl-head">
         <div class="pl-head-in">
-          <button class="pl-mosaic" type="button" aria-pressed="false" aria-label="Turn the cover over">${mosaic()}</button>
+          <button class="pl-mosaic" type="button" aria-pressed="false" aria-label="Turn the cover over">${mosaic()}<span class="pl-mosaic-hint" aria-hidden="true">↻</span></button>
           <div class="pl-head-copy">
             <h1 class="pl-title">concerts</h1>
             <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${seenThisYear()}</b> seen this year</p>
@@ -221,7 +224,7 @@
   }
 
   /* ---------- a past show's sheet ---------- */
-  let sheetFrom = null;
+  let sheetFrom = null, sheetIndex = -1;
   const modalScreen = window.matchMedia('(min-width: 768px)');
   function story(c) {
     const f = c.friends, p = c.price && String(c.price).trim();
@@ -233,6 +236,7 @@
   }
   function openSheet(i, from) {
     const s = D.past[i]; if (!s) return;
+    sheetIndex = i;
     const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
     const sc = hasScore ? Number(s.score) : null;
     const wish = s.pronoun === 'he' ? 'Wish He Performed' : s.pronoun === 'she' ? 'Wish She Performed' : "Wish I'd Heard";
@@ -241,6 +245,8 @@
     if (s.wishlist) sets.push(`<div><dt>${wish}</dt><dd>${esc(asText(s.wishlist))}</dd></div>`);
     if (s.review) sets.push(`<div><dt>Review</dt><dd>${String(s.review).split('\n').filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('')}</dd></div>`);
     if (s.notes) sets.push(`<div><dt>Notes</dt><dd>${esc(s.notes)}</dd></div>`);
+    const prevShow = i > 0 ? D.past[i - 1] : null;
+    const nextShow = i < D.past.length - 1 ? D.past[i + 1] : null;
     const sh = $('.mx-sheet');
     sh.innerHTML = `<div class="mx-grab" aria-hidden="true"></div>
       <button type="button" class="mx-x" aria-label="Close">✕</button>
@@ -252,28 +258,35 @@
           ${s.genre ? `<p class="mx-kick">${esc(s.genre)}</p>` : ''}
           <h3 class="mx-shtitle">${esc(s.artist)}</h3>
           <span class="mx-meta">${esc(s.venue)}, ${esc(s.city)} · ${esc(when(s))}</span>
-          <div class="mx-shscore"><b>${hasScore ? sc : '–'}</b><span>/10</span></div>
+          <div class="mx-shscore${hasScore ? holeCls(sc) : ''}"><b>${hasScore ? sc : '–'}</b><span>/10</span></div>
           ${story(s) ? `<p class="mx-said">${story(s)}</p>` : ''}
           ${sets.length ? `<dl class="mx-sets">${sets.join('')}</dl>` : ''}
         </div>
-      </div>`;
+      </div>
+      ${D.past.length > 1 ? `<div class="mx-sh-nav">
+        <button type="button" class="mx-sh-step" data-sheet-nav="${i - 1}"${prevShow ? '' : ' disabled'}><span aria-hidden="true">‹</span><span>${prevShow ? esc(prevShow.artist) : 'newest'}</span></button>
+        <span class="mx-sh-pos">${i + 1} / ${D.past.length}</span>
+        <button type="button" class="mx-sh-step is-next" data-sheet-nav="${i + 1}"${nextShow ? '' : ' disabled'}><span>${nextShow ? esc(nextShow.artist) : 'oldest'}</span><span aria-hidden="true">›</span></button>
+      </div>` : ''}`;
     recolor(sh);
     // the blurred copy behind the picture; a full address, since a url() in a variable resolves against the stylesheet's folder
     if (s.photo) $('.mx-shcov', sh).style.setProperty('--ph', `url(${JSON.stringify(new URL(s.photo, document.baseURI).href)})`);
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
-    if (from && from.classList) from.classList.add('is-active');
-    sheetFrom = from || null;
+    const activeRow = from || $(`.mx-past[data-i="${i}"]`);
+    if (activeRow && activeRow.classList) activeRow.classList.add('is-active');
+    if (from !== undefined) sheetFrom = from || null;
     sh.setAttribute('aria-modal', String(modalScreen.matches));
     sh.hidden = false; sh.scrollTop = 0;
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
     root.classList.add('has-sheet');
     document.documentElement.classList.add('modal-open');
-    $('.mx-x', sh).focus({ preventScroll: true });
+    if (from !== undefined) $('.mx-x', sh).focus({ preventScroll: true });
   }
   function closeSheet(restore = true) {
     const sh = $('.mx-sheet');
     if (sh.hidden) return;
     sh.hidden = true;
+    sheetIndex = -1;
     sh.setAttribute('aria-modal', 'false');
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = true;
     root.classList.remove('has-sheet');
@@ -284,7 +297,7 @@
   }
 
   /* ---------- side B ---------- */
-  let sortBy = 'az';
+  let sortBy = 'az', searchQuery = '';
   function pinned(list, key) {
     const seenN = list.artists.filter(a => a.seen).length;
     return `<div class="pl-pin mx-${key}" data-pin="${key}">
@@ -316,7 +329,14 @@
       top: (a, b) => topScore(b) - topScore(a) || avgScore(b) - avgScore(a) || b.count - a.count || byName(a, b),
       avg: (a, b) => avgScore(b) - avgScore(a) || topScore(b) - topScore(a) || b.count - a.count || byName(a, b)
     };
-    return D.seen.slice().sort(sorts[sortBy] || byName).map(a => `<li class="pl-artist${a.punches.some(p => p && p.year) ? ' has-yr' : ''}${a.punches.some(p => p && p.place) ? ' has-pl' : ''}">
+    const q = searchQuery.trim().toLowerCase();
+    const list = (q ? D.seen.filter(a =>
+      a.name.toLowerCase().includes(q) ||
+      (a.note && a.note.toLowerCase().includes(q)) ||
+      a.punches.some(p => p && ((p.place && p.place.toLowerCase().includes(q)) || (p.year && p.year.includes(q))))
+    ) : D.seen.slice()).sort(sorts[sortBy] || byName);
+    if (!list.length) return '<li class="empty pl-search-empty">No matching artists.</li>';
+    return list.map(a => `<li class="pl-artist${a.punches.some(p => p && p.year) ? ' has-yr' : ''}${a.punches.some(p => p && p.place) ? ' has-pl' : ''}">
       ${art('pl-ava', a.name, [...a.name][0] || '', a.photo, a.name, true)}
       <span class="pl-an">${esc(a.name)}${a.note ? ` <small>${esc(a.note)}</small>` : ''}</span>
       <span class="pl-ac">${sortBy === 'avg' && scoresOf(a).length ? `${fmtAvg(avgScore(a))} avg` : `×${a.count}`}</span>
@@ -340,10 +360,13 @@
         </div>
         <div class="mx-seenwrap">
           <div class="pl-sort"><h3><span class="pl-lt">artists i've seen</span></h3>
-            <button class="pl-sortbtn" type="button" data-sort="az" aria-pressed="true">A–Z</button>
-            <button class="pl-sortbtn" type="button" data-sort="most" aria-pressed="false">Most seen</button>
-            <button class="pl-sortbtn" type="button" data-sort="top" aria-pressed="false" aria-label="Highest rating">Highest</button>
-            <button class="pl-sortbtn" type="button" data-sort="avg" aria-pressed="false" aria-label="Highest average rating">Highest avg</button>
+            <label class="pl-search">${SEARCH}<input class="pl-search-in" type="search" placeholder="search artists…" aria-label="Search artists I've seen" autocomplete="off" /><button class="pl-search-x" type="button" aria-label="Clear search" hidden>×</button></label>
+            <div class="pl-sort-btns">
+              <button class="pl-sortbtn" type="button" data-sort="az" aria-pressed="true">A–Z</button>
+              <button class="pl-sortbtn" type="button" data-sort="most" aria-pressed="false">Most seen</button>
+              <button class="pl-sortbtn" type="button" data-sort="top" aria-pressed="false" aria-label="Highest rating">Highest</button>
+              <button class="pl-sortbtn" type="button" data-sort="avg" aria-pressed="false" aria-label="Highest average rating">Highest avg</button>
+            </div>
           </div>
           <ul class="pl-artists">${artistRows()}</ul>
         </div>
@@ -501,10 +524,11 @@
     root.dataset.side = side;
     $('.pl-a').hidden = side !== 'a';
     $('.pl-b').hidden = side !== 'b';
-    const rec = $('.pl-rec');
-    rec.classList.remove('is-turning'); void rec.offsetWidth; rec.classList.add('is-turning');
-    setTimeout(() => { rec.querySelector('span').textContent = side.toUpperCase(); }, 200);
-    setTimeout(() => rec.classList.remove('is-turning'), 520);
+    const rec = $('.pl-rec'), disc = $('.pl-rec-disc', rec) || rec, lbl = $('.pl-rec-lbl', rec);
+    disc.classList.remove('is-turning'); void disc.offsetWidth; disc.classList.add('is-turning');
+    setTimeout(() => { disc.querySelector('span').textContent = side.toUpperCase(); }, 200);
+    setTimeout(() => disc.classList.remove('is-turning'), 520);
+    if (lbl) lbl.textContent = side === 'a' ? 'flip to B' : 'flip to A';
     rec.setAttribute('aria-label', side === 'a' ? 'Flip to side B' : 'Flip to side A');
     window.scrollTo(0, 0);
   }
@@ -520,10 +544,11 @@
   function randomSong() { let s = cur; while (queue.length > 1 && s === cur) s = queue[Math.floor(Math.random() * queue.length)]; return s || queue[0]; }
   function mini() {
     return `<div class="pl-mini-swipe" aria-roledescription="swipe to change song" tabindex="0"><span class="pl-mini-cover"></span><div style="min-width:0"><div class="pl-mini-t"></div><div class="pl-mini-a"></div></div></div>
+      <a class="pl-icon pl-mini-ext" target="_blank" rel="noopener" aria-label="Open on Spotify" title="Open on Spotify">${EXT}</a>
       <button class="pl-icon pl-mini-prev" type="button" aria-label="Previous song" disabled>${PREV}</button>
       <button class="pl-icon pl-mini-next" type="button" aria-label="Next song">${NEXT}</button>
       <button class="pl-mini-play" type="button">${PLAY}</button>
-      <span class="pl-mini-bar" aria-hidden="true"><i></i></span>`;
+      <div class="pl-mini-bar" role="slider" aria-label="Seek preview" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i></div>`;
   }
   const songFor = key => {
     if (key === 'hollup') return D.hollup;
@@ -554,7 +579,10 @@
     paint($('.pl-mini-cover [data-seed]'));
     $('.pl-mini-t').textContent = cur.title;
     $('.pl-mini-a').textContent = cur.artists;
+    const ext = $('.pl-mini-ext');
+    if (ext) { ext.href = track(id); ext.setAttribute('aria-label', `Open ${cur.title} on Spotify`); }
     $('.pl-mini-bar i').style.setProperty('--pct', '0%');
+    $('.pl-mini-bar').setAttribute('aria-valuenow', '0');
     // the song's colour tints the header, the about page and the player: a made-up one first, then the album art's own
     root.style.setProperty('--hc', look(id).c);
     const img = $('.pl-mini-cover img');
@@ -626,7 +654,11 @@
     cur = s; paintSong();
     play();
   }
-  const bar = () => { const d = audio.duration; $('.pl-mini-bar i').style.setProperty('--pct', `${d ? audio.currentTime / d * 100 : 0}%`); };
+  const bar = () => {
+    const d = audio.duration, pct = d ? audio.currentTime / d * 100 : 0;
+    $('.pl-mini-bar i').style.setProperty('--pct', `${pct}%`);
+    $('.pl-mini-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
+  };
   audio.addEventListener('timeupdate', bar);
   audio.addEventListener('playing', () => { $('.pl-mini-play').classList.remove('is-loading'); showState(); });
   audio.addEventListener('waiting', () => $('.pl-mini-play').classList.add('is-loading'));
@@ -652,9 +684,41 @@
     sw.addEventListener('pointerup', end);
     sw.addEventListener('pointercancel', end);
     sw.addEventListener('keydown', e => { if (e.key === 'ArrowRight') nextSong(); if (e.key === 'ArrowLeft') prevSong(); });
+
+    const prog = $('.pl-mini-bar');
+    const seek = e => {
+      if (!cur || !cur.preview) return;
+      const r = prog.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      if (loaded === cur.id && audio.duration) {
+        audio.currentTime = ratio * audio.duration;
+        bar();
+      } else {
+        play();
+        audio.addEventListener('loadedmetadata', () => { if (audio.duration) { audio.currentTime = ratio * audio.duration; bar(); } }, { once: true });
+      }
+    };
+    prog.addEventListener('click', seek);
+    prog.addEventListener('keydown', e => {
+      if (!audio.duration) return;
+      if (e.key === 'ArrowRight') { audio.currentTime = Math.min(audio.duration, audio.currentTime + 3); bar(); }
+      if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 3); bar(); }
+    });
   }
 
   /* ---------- events ---------- */
+  function refreshArtists() {
+    $('.pl-artists').innerHTML = artistRows();
+    recolor($('.pl-artists'));
+  }
+  root.addEventListener('input', e => {
+    const inp = e.target.closest('.pl-search-in');
+    if (!inp || !D) return;
+    searchQuery = inp.value;
+    const clr = $('.pl-search-x');
+    if (clr) clr.hidden = !searchQuery;
+    refreshArtists();
+  });
   root.addEventListener('click', e => {
     const t = e.target;
     if (!D) return;
@@ -677,6 +741,8 @@
       return;
     }
     if (t.closest('.mx-x') || t.closest('.mx-backdrop')) return closeSheet();
+    const step = t.closest('[data-sheet-nav]');
+    if (step && !step.disabled) return openSheet(Number(step.dataset.sheetNav));
     const row = t.closest('.mx-past');
     if (row) return openSheet(Number(row.dataset.i), row);
     if (t.closest('.pl-mini-prev')) return prevSong();
@@ -686,18 +752,32 @@
     if (chip) return applyFilter(chip.dataset.filter);
     const pin = t.closest('.pl-pin-main');
     if (pin) return setPin(pin.parentElement.dataset.pin, pin.getAttribute('aria-expanded') !== 'true');
+    if (t.closest('.pl-search-x')) {
+      searchQuery = '';
+      const inp = $('.pl-search-in');
+      if (inp) { inp.value = ''; inp.focus(); }
+      $('.pl-search-x').hidden = true;
+      return refreshArtists();
+    }
     const sb = t.closest('.pl-sortbtn');
     if (sb) {
       sortBy = sb.dataset.sort;
       $$('.pl-sortbtn').forEach(b => b.setAttribute('aria-pressed', String(b === sb)));
-      $('.pl-artists').innerHTML = artistRows();
-      recolor($('.pl-artists'));
+      refreshArtists();
     }
   });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (!$('.mx-sheet').hidden) { e.preventDefault(); closeSheet(); }
-    else if (aboutOpen()) { e.preventDefault(); closeAbout(); }
+    if (e.key === 'Escape') {
+      if (!$('.mx-sheet').hidden) { e.preventDefault(); closeSheet(); }
+      else if (aboutOpen()) { e.preventDefault(); closeAbout(); }
+      return;
+    }
+    if (!$('.mx-sheet').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.closest('.pl-mini-in'))) return;
+      const nextIdx = e.key === 'ArrowRight' ? sheetIndex + 1 : sheetIndex - 1;
+      if (nextIdx >= 0 && nextIdx < D.past.length) { e.preventDefault(); openSheet(nextIdx); }
+    }
   });
   wideAbout.addEventListener('change', () => { if (D && aboutOpen()) syncAboutLayout(); });
   window.addEventListener('resize', () => { if (D && aboutOpen() && window.innerWidth !== fitWidth) fitAbout(); });
