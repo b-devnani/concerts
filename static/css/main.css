@@ -69,6 +69,11 @@ body { background: #121212; margin: 0; }
 .pl-rec-disc { background: repeating-radial-gradient(circle at 50% 50%, #0b0b0c 0 2px, #1f1f22 2px 3px); border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.1); display: grid; flex: none; height: 44px; place-items: center; transition: transform .2s; width: 44px; }
 .pl-rec-disc span { background: var(--hot); border-radius: 50%; color: var(--hot-ink); display: grid; font-family: var(--disp); font-size: 12px; font-weight: 800; height: 18px; place-items: center; width: 18px; }
 .pl-rec-disc.is-turning { animation: turn .5s cubic-bezier(.2,.8,.2,1); }
+/* the "flip to B" / "flip to A" label is a one-time hint per side: once learned, back to the plain record */
+.pl-rec:not(.is-learned) { background: color-mix(in srgb, var(--bg) 72%, transparent); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.18); min-height: 44px; padding: 4px 4px 4px 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pl-rec:not(.is-learned) .pl-rec-lbl { display: inline; }
+.pl-rec:not(.is-learned) .pl-rec-disc { box-shadow: 0 2px 10px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.12); height: 34px; width: 34px; }
+.pl-rec:not(.is-learned) .pl-rec-disc span { font-size: 11px; height: 15px; width: 15px; }
 
 /* header: four tiles that turn over to the all-time numbers */
 .pl-head { background: var(--head); padding: 64px 0 6px; }
@@ -354,6 +359,7 @@ body { background: #121212; margin: 0; }
   .pl-who:hover { background: color-mix(in srgb, var(--s2) 85%, transparent); border-color: rgba(255, 255, 255, .2); }
   .pl-back:hover, .pl-about-close:hover { background: var(--s3); }
   .pl-rec:hover .pl-rec-disc { transform: rotate(22deg); }
+  .pl-rec:not(.is-learned):hover { background: color-mix(in srgb, var(--s2) 85%, transparent); border-color: rgba(255, 255, 255, .2); }
   .pl-mosaic:hover { box-shadow: 0 20px 50px rgba(0,0,0,.55); transform: translateY(-2px); }
   .pl-mosaic:hover .pl-mosaic-hint { opacity: 1; transform: rotate(35deg); }
   .mx-fav:hover { background: var(--s2); }
@@ -366,17 +372,6 @@ body { background: #121212; margin: 0; }
   .pl-sortbtn[aria-pressed="false"]:hover,
   .pl-ab-tab[aria-selected="false"]:hover { background: var(--s3); }
   .pl-fav-btn:not(:disabled):hover { background: rgba(255, 255, 255, .07); }
-}
-
-/* ---------- vinyl pill label (>= 480px) ---------- */
-@media (min-width: 480px) {
-  .pl-rec { background: color-mix(in srgb, var(--bg) 72%, transparent); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.18); min-height: 44px; padding: 4px 4px 4px 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .pl-rec-lbl { display: inline; }
-  .pl-rec-disc { box-shadow: 0 2px 10px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.12); height: 34px; width: 34px; }
-  .pl-rec-disc span { font-size: 11px; height: 15px; width: 15px; }
-  @media (hover: hover) {
-    .pl-rec:hover { background: color-mix(in srgb, var(--s2) 85%, transparent); border-color: rgba(255, 255, 255, .2); }
-  }
 }
 
 /* ---------- wider phones & phablets (>= 560px) ---------- */
