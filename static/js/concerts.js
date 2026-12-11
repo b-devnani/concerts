@@ -523,18 +523,38 @@
     aboutScroll = from.scroll;
   }
 
+  // the record's "flip to B" / "flip to A" label is a one-time hint per side: once the record has been used to flip
+  // to a side, the label for that direction never shows again (remembered across visits)
+  const LEARNED_KEY = 'concerts.flipLearned';
+  const learned = new Set();
+  try { (localStorage.getItem(LEARNED_KEY) || '').split('').forEach(s => { if (s === 'a' || s === 'b') learned.add(s); }); } catch (e) {}
+  function recHint() {
+    const rec = $('.pl-rec'), lbl = rec && $('.pl-rec-lbl', rec);
+    if (!lbl) return;
+    const next = root.dataset.side === 'a' ? 'b' : 'a';
+    lbl.textContent = `flip to ${next.toUpperCase()}`;
+    rec.classList.toggle('is-learned', learned.has(next));
+  }
+  function learnFlip(side) {
+    if (learned.has(side)) return;
+    learned.add(side);
+    try { localStorage.setItem(LEARNED_KEY, [...learned].join('')); } catch (e) {}
+  }
+  recHint();
+
   function flip(to) {
     backTo = null; root.classList.remove('has-back');
     closeAbout(false); closeSheet(false);
     const side = to || (root.dataset.side === 'a' ? 'b' : 'a');
+    if (!to) learnFlip(side); // only a flip made with the record itself counts as learning it
     root.dataset.side = side;
     $('.pl-a').hidden = side !== 'a';
     $('.pl-b').hidden = side !== 'b';
-    const rec = $('.pl-rec'), disc = $('.pl-rec-disc', rec) || rec, lbl = $('.pl-rec-lbl', rec);
+    const rec = $('.pl-rec'), disc = $('.pl-rec-disc', rec) || rec;
     disc.classList.remove('is-turning'); void disc.offsetWidth; disc.classList.add('is-turning');
     setTimeout(() => { disc.querySelector('span').textContent = side.toUpperCase(); }, 200);
     setTimeout(() => disc.classList.remove('is-turning'), 520);
-    if (lbl) lbl.textContent = side === 'a' ? 'flip to B' : 'flip to A';
+    recHint();
     rec.setAttribute('aria-label', side === 'a' ? 'Flip to side B' : 'Flip to side A');
     window.scrollTo(0, 0);
   }
