@@ -236,6 +236,10 @@
   }
   function openSheet(i, from) {
     const s = D.past[i]; if (!s) return;
+    // stepping to the next or previous show while the sheet is open (no `from`): keep it scrolled to the bottom,
+    // so the buttons stay under the finger instead of jumping with each review's length
+    const stepping = from === undefined && !$('.mx-sheet').hidden;
+    const stepDir = stepping && sheetIndex >= 0 ? Math.sign(i - sheetIndex) : 0;
     sheetIndex = i;
     const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
     const sc = hasScore ? Number(s.score) : null;
@@ -276,11 +280,13 @@
     if (activeRow && activeRow.classList) activeRow.classList.add('is-active');
     if (from !== undefined) sheetFrom = from || null;
     sh.setAttribute('aria-modal', String(modalScreen.matches));
-    sh.hidden = false; sh.scrollTop = 0;
+    sh.hidden = false; sh.scrollTop = stepping ? sh.scrollHeight : 0;
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
     root.classList.add('has-sheet');
     document.documentElement.classList.add('modal-open');
     if (from !== undefined) $('.mx-x', sh).focus({ preventScroll: true });
+    // the step button that was pressed is rebuilt above; give its replacement the focus so the page doesn't move
+    else if (stepping) { const b = $(stepDir < 0 ? '.mx-sh-step:not(.is-next)' : '.mx-sh-step.is-next', sh); if (b && !b.disabled) b.focus({ preventScroll: true }); }
   }
   function closeSheet(restore = true) {
     const sh = $('.mx-sheet');

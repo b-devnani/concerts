@@ -481,7 +481,11 @@ body { background: #121212; margin: 0; }
   html { scrollbar-gutter: stable; }
   html.modal-open, html.modal-open body { overflow: hidden; }
   .app.has-sheet .mx-dock { left: 0; position: fixed; right: 0; }
-  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); left: 50%; max-height: min(calc(100dvh - 124px), 680px); padding: 28px 28px 20px; position: fixed; top: calc(50% - 34px); transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
+  /* one fixed height for every show, with the previous / next buttons at its foot, so stepping through shows doesn't move them */
+  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); display: flex; flex-direction: column; height: min(calc(100dvh - 124px), 680px); left: 50%; max-height: min(calc(100dvh - 124px), 680px); padding: 28px 28px 20px; position: fixed; top: calc(50% - 34px); transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
+  .mx-sheet[hidden] { display: none; }
+  .mx-sh-grid { flex: 1 0 auto; }
+  .mx-sh-nav { flex: 0 0 auto; }
   .mx-grab { display: none; }
   .mx-x { right: 18px; top: 18px; }
   .mx-sh-grid { align-items: start; display: grid; gap: 28px; grid-template-columns: 300px minmax(0, 1fr); }
