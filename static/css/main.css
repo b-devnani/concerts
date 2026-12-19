@@ -182,8 +182,9 @@ body { background: #121212; margin: 0; }
 .mx-x { background: rgba(0, 0, 0, .55); border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: grid; height: 40px; place-items: center; position: absolute; right: 26px; top: 30px; transition: background .18s; width: 40px; z-index: 2; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .mx-shcov { border-radius: var(--rc); box-shadow: 0 12px 30px rgba(0,0,0,.28); display: grid; font-family: var(--cv-font); font-size: 34px; font-weight: var(--cv-w); height: 132px; margin: 6px 0 14px; overflow: hidden; place-items: center; width: 132px; }
 /* a show's picture is shown whole (many are posters), over a blurred copy of itself that fills the rest of the frame */
-.mx-shcov.has-photo { display: block; height: 240px; width: 100%; }
-.mx-shcov.has-photo::before { background: var(--ph) center / cover; content: ""; filter: blur(20px) brightness(.55); inset: -40px; position: absolute; }
+/* behind a photo: the photo's own darkened colour, never the made-up cover, so nothing bright shows if the blur paints late (iOS Safari) */
+.mx-shcov.has-photo { background: var(--phc, #0b0b0c); display: block; height: 240px; isolation: isolate; width: 100%; }
+.mx-shcov.has-photo::before { background: var(--ph) center / cover; content: ""; filter: blur(20px) brightness(.55); inset: -40px; position: absolute; transform: translateZ(0); }
 .mx-shcov.has-photo b { display: none; }
 .mx-shcov.has-photo img { object-fit: contain; }
 .mx-kick { color: var(--mut); font-size: 11px; font-weight: 800; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
