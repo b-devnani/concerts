@@ -274,7 +274,21 @@
       </div>` : ''}`;
     recolor(sh);
     // the blurred copy behind the picture; a full address, since a url() in a variable resolves against the stylesheet's folder
-    if (s.photo) $('.mx-shcov', sh).style.setProperty('--ph', `url(${JSON.stringify(new URL(s.photo, document.baseURI).href)})`);
+    if (s.photo) {
+      const cov = $('.mx-shcov', sh);
+      cov.style.setProperty('--ph', `url(${JSON.stringify(new URL(s.photo, document.baseURI).href)})`);
+      // and under that, the picture's average colour at the blur's brightness, so a gap in the blur matches it
+      const im = $('img', cov), tint = () => {
+        try {
+          const n = 12, cv = document.createElement('canvas'); cv.width = cv.height = n;
+          const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, n, n);
+          const d = cx.getImageData(0, 0, n, n).data, t = [0, 0, 0];
+          for (let k = 0; k < d.length; k += 4) { t[0] += d[k]; t[1] += d[k + 1]; t[2] += d[k + 2]; }
+          cov.style.setProperty('--phc', `rgb(${t.map(v => Math.round(v / (n * n) * .55)).join(',')})`);
+        } catch (_) { /* keep the dark fallback */ }
+      };
+      if (im) { if (im.complete && im.naturalWidth) tint(); else im.addEventListener('load', tint, { once: true }); }
+    }
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     const activeRow = from || $(`.mx-past[data-i="${i}"]`);
     if (activeRow && activeRow.classList) activeRow.classList.add('is-active');
