@@ -112,6 +112,8 @@ body { background: #121212; margin: 0; }
 .pl-desc { color: var(--soft); display: grid; font-size: 14.5px; gap: 10px; line-height: 1.52; }
 .pl-desc p { margin: 0; }
 .pl-song-link { background: none; border: 0; color: var(--fg); cursor: pointer; font: inherit; font-weight: 700; padding: 0; text-decoration: underline; text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* about hides the player, so while the song plays its word carries a pause sign */
+.pl-song-link.is-on::after { border: solid var(--hot); border-width: 0 3px; content: ""; display: inline-block; height: .7em; margin-left: 5px; width: 9px; }
 .pl-meta { color: var(--mut); font-family: var(--sub); font-size: 12.5px; font-weight: var(--sub-w); margin: 6px 0 0; }
 .pl-meta b { color: var(--fg); font-weight: 700; }
 

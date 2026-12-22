@@ -670,10 +670,12 @@
     btn.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} ${cur.title} by ${cur.artists}`);
     const prevBtn = $('.pl-mini-prev');
     if (prevBtn) prevBtn.disabled = history.length === 0;
-    $$('.mx-fav').forEach(b => {
-      const s = songFor(b.dataset.song), mine = on && s && s.id === cur.id;
-      b.querySelector('i').innerHTML = mine ? PAUSE : PLAY;
-      b.classList.toggle('is-on', Boolean(mine));
+    // the play buttons in the page: on upcoming shows, and the intro's "Hollup"
+    $$('[data-song]').forEach(b => {
+      const s = songFor(b.dataset.song), mine = Boolean(on && s && s.id === cur.id), icon = $('i', b);
+      b.classList.toggle('is-on', mine);
+      if (s) b.setAttribute('aria-label', `${mine ? 'Pause' : 'Play'} ${s.title}`);
+      if (icon) icon.innerHTML = mine ? PAUSE : PLAY;
     });
   }
   // a song's album art lives at static/img/songs/<Spotify track id>.jpg
