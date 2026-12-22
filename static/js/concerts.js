@@ -332,7 +332,7 @@
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
     root.classList.add('has-sheet');
     document.documentElement.classList.add('modal-open');
-    holdPage(true);
+    holdPage(true); syncStep();
     if (from !== undefined) $('.mx-x', sh).focus({ preventScroll: true });
     // the step button that was pressed is rebuilt above; give its replacement the focus so the page doesn't move, or the
     // show itself when that button is out of shows
@@ -347,13 +347,32 @@
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = true;
     root.classList.remove('has-sheet');
     document.documentElement.classList.remove('modal-open');
-    holdPage(false);
+    holdPage(false); syncStep();
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     if (restore && sheetFrom && root.contains(sheetFrom)) sheetFrom.focus({ preventScroll: true });
     sheetFrom = null;
   }
   // the page behind an open show is out of reach for Tab and screen readers too, until the show closes
   const holdPage = on => $$('.pl-bar, .pl-side').forEach(el => { el.inert = on; });
+  // an open show is a step of its own in the browser's history, so a phone's back button closes it instead of leaving the
+  // page. The step is only there while a show is open: closing it any other way steps back out of it
+  const steps = window.history, onStep = () => Boolean(steps.state && steps.state.show);
+  let steppingOut = false;
+  function syncStep() {
+    const open = !$('.mx-sheet').hidden;
+    if (steppingOut || open === onStep()) return;
+    if (open) {
+      // a phone can scroll the page behind a show; without this, the browser would scroll it back as the step goes
+      steps.scrollRestoration = 'manual';
+      steps.pushState({ show: true, y: window.scrollY }, '');
+      steps.scrollRestoration = 'auto'; // but coming back from another page with the show open does keep its place
+    } else { steppingOut = true; steps.back(); }
+  }
+  window.addEventListener('popstate', () => {
+    if (steppingOut) steppingOut = false; else if (!onStep()) closeSheet();
+    syncStep();
+    setTimeout(() => { if (!onStep()) steps.scrollRestoration = 'auto'; }); // the page's place is the browser's to keep again
+  });
 
   /* ---------- side B ---------- */
   let sortBy = 'az', searchQuery = '';
@@ -898,6 +917,9 @@
       cur = queue[Math.floor(Math.random() * queue.length)] || null;
       if (!cur) $('.pl-mini-in').hidden = true;
       recolor(); paintSong(); wireSwipe();
+      // reloading with a show open leaves its step behind: back to where it was opened
+      if (onStep()) window.scrollTo(0, steps.state.y); else steps.scrollRestoration = 'auto';
+      syncStep();
     })
     .catch(e => {
       console.error(e);
