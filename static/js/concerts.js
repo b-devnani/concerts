@@ -287,7 +287,7 @@
     const nextShow = i < D.past.length - 1 ? D.past[i + 1] : null;
     const sh = $('.mx-sheet');
     sh.innerHTML = `<div class="mx-grab" aria-hidden="true"></div>
-      <button type="button" class="mx-x" aria-label="Close">✕</button>
+      <div class="mx-pin"><button type="button" class="mx-x" aria-label="Close">✕</button></div>
       <div class="mx-sh-grid">
         <div class="mx-sh-media">
           ${art('mx-shcov', s.artist, initials(s.artist), s.photo, s.artist)}
@@ -332,9 +332,11 @@
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = false;
     root.classList.add('has-sheet');
     document.documentElement.classList.add('modal-open');
+    holdPage(true);
     if (from !== undefined) $('.mx-x', sh).focus({ preventScroll: true });
-    // the step button that was pressed is rebuilt above; give its replacement the focus so the page doesn't move
-    else if (stepping) { const b = $(stepDir < 0 ? '.mx-sh-step:not(.is-next)' : '.mx-sh-step.is-next', sh); if (b && !b.disabled) b.focus({ preventScroll: true }); }
+    // the step button that was pressed is rebuilt above; give its replacement the focus so the page doesn't move, or the
+    // show itself when that button is out of shows
+    else if (stepping) { const b = $(stepDir < 0 ? '.mx-sh-step:not(.is-next)' : '.mx-sh-step.is-next', sh); (b.disabled ? sh : b).focus({ preventScroll: true }); }
   }
   function closeSheet(restore = true) {
     const sh = $('.mx-sheet');
@@ -345,10 +347,13 @@
     const bd = $('.mx-backdrop'); if (bd) bd.hidden = true;
     root.classList.remove('has-sheet');
     document.documentElement.classList.remove('modal-open');
+    holdPage(false);
     $$('.mx-past.is-active').forEach(el => el.classList.remove('is-active'));
     if (restore && sheetFrom && root.contains(sheetFrom)) sheetFrom.focus({ preventScroll: true });
     sheetFrom = null;
   }
+  // the page behind an open show is out of reach for Tab and screen readers too, until the show closes
+  const holdPage = on => $$('.pl-bar, .pl-side').forEach(el => { el.inert = on; });
 
   /* ---------- side B ---------- */
   let sortBy = 'az', searchQuery = '';
@@ -766,7 +771,8 @@
     };
     sw.addEventListener('pointerup', end);
     sw.addEventListener('pointercancel', end);
-    sw.addEventListener('keydown', e => { if (e.key === 'ArrowRight') nextSong(); if (e.key === 'ArrowLeft') prevSong(); });
+    sw.addEventListener('dragstart', e => e.preventDefault()); // a mouse in Safari would pick up the title or the cover instead
+    sw.addEventListener('keydown', e => { if (modified(e)) return; if (e.key === 'ArrowRight') nextSong(); if (e.key === 'ArrowLeft') prevSong(); });
 
     const prog = $('.pl-mini-bar');
     const seek = e => {
@@ -784,7 +790,7 @@
     };
     prog.addEventListener('click', seek);
     prog.addEventListener('keydown', e => {
-      if (!ready() || !audio.duration) return;
+      if (!ready() || !audio.duration || modified(e)) return;
       if (e.key === 'ArrowRight') { audio.currentTime = Math.min(audio.duration, audio.currentTime + 3); bar(); }
       if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 3); bar(); }
     });
@@ -850,13 +856,15 @@
       refreshArtists();
     }
   });
+  // an arrow with Alt, Ctrl, Cmd or Shift is the browser's own shortcut, e.g. Alt+Left to go back
+  const modified = e => e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (!$('.mx-sheet').hidden) { e.preventDefault(); closeSheet(); }
       else if (aboutOpen()) { e.preventDefault(); closeAbout(); }
       return;
     }
-    if (!$('.mx-sheet').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    if (!$('.mx-sheet').hidden && !modified(e) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.closest('.pl-mini-in'))) return;
       const nextIdx = e.key === 'ArrowRight' ? sheetIndex + 1 : sheetIndex - 1;
