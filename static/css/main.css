@@ -22,7 +22,7 @@ body { background: #121212; margin: 0; }
   --r: 8px; --rc: 2px;
   --wrap: 1200px; --px: 16px;
   /* the room the bar takes up at the bottom of the screen, and the most a phone keeps free under it for its home bar */
-  --bar: 66px; --strip: env(safe-area-max-inset-bottom, 36px);
+  --bar: 73px; --strip: env(safe-area-max-inset-bottom, 36px);
   --hole: #050505; --hole-ring: #333336; --hole-ink: #ffffff;
   --sheet: #1f1f1f;
   --mini-ink: #ffffff; --mini-mut: rgba(255, 255, 255, .74);
@@ -176,14 +176,14 @@ body { background: #121212; margin: 0; }
 /* fixed to the screen, not stuck to the page: on iOS 26 a stuck bar is reported to stay where Safari's toolbar was once the
    toolbar slides away (developer.apple.com/forums/thread/801028). As a toolbar comes and goes only bottom changes: when the
    padding did, the whole page was laid out again mid-scroll */
-.mx-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); display: grid; gap: 6px; left: 0; padding: 0 8px; pointer-events: none; position: fixed; right: 0; z-index: 7; }
+.mx-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); display: grid; gap: 6px; left: 0; padding: 0 7px; pointer-events: none; position: fixed; right: 0; z-index: 7; }
 .app.has-sheet .mx-dock { z-index: 10; }
 .mx-dock > * { pointer-events: auto; }
 /* about hides the player; a song started there (Hollup) keeps playing */
 .app.is-about { padding-bottom: 0; }
 .app.is-about .mx-dock { display: none; }
 /* its top stays on the screen when that's short, also under a phone's address bar (dvh; older browsers only know vh) */
-.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px var(--r) var(--r); box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh, calc(100vh - 87px)); max-height: min(560px, 72vh, calc(100dvh - 87px - env(safe-area-inset-bottom, 0px))); outline: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; scrollbar-color: var(--s3) transparent; scrollbar-width: thin; }
+.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px 14px 14px; box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh, calc(100vh - 87px)); max-height: min(560px, 72vh, calc(100dvh - 87px - env(safe-area-inset-bottom, 0px))); outline: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; scrollbar-color: var(--s3) transparent; scrollbar-width: thin; }
 .mx-sheet::-webkit-scrollbar { width: 6px; }
 .mx-sheet::-webkit-scrollbar-track { background: transparent; }
 .mx-sheet::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 999px; }
@@ -219,18 +219,19 @@ body { background: #121212; margin: 0; }
 .mx-sh-pos { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* the player: swipe the song for another; play plays the song's 30-second clip */
-.pl-mini-in { align-items: center; background: color-mix(in srgb, var(--hc) 50%, #121212); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--mini-ink); display: grid; gap: 8px; grid-template-columns: 40px minmax(0, 1fr) auto auto; min-height: 56px; overflow: hidden; padding: 8px 8px 10px; position: relative; }
-.pl-mini-swipe { align-items: center; cursor: grab; display: grid; gap: 10px; grid-column: 1 / 3; grid-template-columns: 40px minmax(0, 1fr); touch-action: pan-y; transition: transform .25s ease, opacity .25s ease; -webkit-user-select: none; user-select: none; }
+.pl-mini-in { --cov: 44px; align-items: center; background: color-mix(in srgb, var(--hc) 50%, #121212); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.48); color: var(--mini-ink); display: grid; gap: 4px; grid-auto-flow: column; grid-template-columns: var(--cov) minmax(0, 1fr); min-height: 56px; overflow: hidden; padding: 8px 8px 11px; position: relative; }
+@supports not (color: color-mix(in srgb, red, blue)) { .pl-mini-in { background: var(--s2); } } /* iPhones before iOS 16.2 */
+.pl-mini-swipe { align-items: center; cursor: grab; display: grid; gap: 10px; grid-column: 1 / 3; grid-template-columns: var(--cov) minmax(0, 1fr); touch-action: pan-y; transition: transform .25s ease, opacity .25s ease; -webkit-user-select: none; user-select: none; }
 .pl-mini-swipe.is-drag { cursor: grabbing; transition: none; }
 .pl-mini-swipe img { pointer-events: none; } /* or a mouse picks up the picture instead of the song */
-.pl-cover { border-radius: var(--rc); display: grid; height: 40px; overflow: hidden; place-items: center; width: 40px; }
+.pl-cover { border-radius: 5px; display: grid; height: var(--cov); overflow: hidden; place-items: center; width: var(--cov); }
 .pl-cover b { font-family: var(--cv-font); font-size: 15px; font-weight: var(--cv-w); }
 /* behind album art: a plain dark square, never the made-up cover, so nothing bright flashes while the art loads */
 .pl-cover.has-photo { background: rgba(0, 0, 0, .3); }
 .pl-cover.has-photo b { display: none; }
-.pl-mini-t { font-family: var(--t-font); font-size: 14px; font-weight: var(--t-w); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-mini-a { color: var(--mini-mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-mini-play { background: var(--play-bg); border: 0; border-radius: 50%; color: var(--play-ink); cursor: pointer; display: grid; height: 38px; padding: 0; place-items: center; text-decoration: none; transition: transform .15s; width: 38px; }
+.pl-mini-t { font-family: var(--t-font); font-size: 15px; font-weight: var(--t-w); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-mini-a { color: var(--mini-mut); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-mini-play { background: var(--play-bg); border: 0; border-radius: 50%; color: var(--play-ink); cursor: pointer; display: grid; height: 42px; padding: 0; place-items: center; text-decoration: none; transition: transform .15s; width: 42px; }
 .pl-mini-play svg { fill: currentColor; height: 16px; margin-left: 2px; width: 16px; }
 .pl-mini-play.is-on svg { margin-left: 0; }
 .pl-mini-play.is-loading { animation: pulse 1s ease-in-out infinite; }
@@ -238,8 +239,9 @@ body { background: #121212; margin: 0; }
 .pl-icon:disabled { cursor: default; opacity: .32; }
 .pl-icon svg { fill: currentColor; height: 20px; width: 20px; }
 .pl-mini-ext svg { height: 17px; opacity: .82; width: 17px; }
-.pl-mini-prev, .pl-mini-ext { display: none; }
-.pl-mini-bar { bottom: 0; cursor: pointer; height: 10px; left: 8px; position: absolute; right: 8px; }
+.pl-mini-ext { display: none; }
+@media (max-width: 359px) { .pl-mini-prev { display: none; } } /* no room; swiping right goes back too */
+.pl-mini-bar { bottom: 0; cursor: pointer; height: 10px; left: 14px; position: absolute; right: 14px; }
 .pl-mini-bar::before { background: currentColor; bottom: 0; content: ""; height: 2px; left: 0; opacity: .22; position: absolute; right: 0; transition: height .15s; }
 .pl-mini-bar i { background: currentColor; bottom: 0; display: block; height: 2px; left: 0; opacity: 1; position: absolute; transition: height .15s; width: var(--pct, 0%); }
 .pl-mini-bar:focus-visible::before, .pl-mini-bar:focus-visible i { height: 4px; }
@@ -394,8 +396,7 @@ body { background: #121212; margin: 0; }
 
 /* ---------- wider phones & phablets (>= 560px) ---------- */
 @media (min-width: 560px) {
-  .pl-mini-prev, .pl-mini-ext { display: grid; }
-  .pl-mini-in { grid-template-columns: 40px minmax(0, 1fr) auto auto auto auto; }
+  .pl-mini-ext { display: grid; }
 }
 
 /* ---------- tablets & small laptops (>= 680px) ---------- */
@@ -474,7 +475,11 @@ body { background: #121212; margin: 0; }
   /* Centered floating mini-player dock */
   .app { --bar: 76px; --strip: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)); }
   .mx-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); padding: 0 var(--px); }
-  .pl-mini-in { border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.48); margin: 0 auto; max-width: 580px; padding: 9px 12px 11px; width: 100%; }
+  .pl-mini-in { --cov: 40px; gap: 8px; margin: 0 auto; max-width: 580px; padding: 9px 12px 11px; width: 100%; }
+  .pl-cover { border-radius: var(--rc); }
+  .pl-mini-t { font-size: 14px; }
+  .pl-mini-a { font-size: 12px; }
+  .pl-mini-play { height: 38px; width: 38px; }
 
   /* About page medium screens */
   .pl-about { padding: 14px var(--px) 36px; }
