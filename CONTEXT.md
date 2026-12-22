@@ -33,7 +33,7 @@ A show that hasn't happened yet. Its section is called "upcoming".
 _Avoid_: Coming up, future show, next show
 
 **Maybe**:
-An upcoming show Bhagya hasn't committed to. Every other upcoming show is a definite.
+An upcoming show Bhagya hasn't committed to. Every other upcoming show is a definite. Once its day has passed it was skipped, and it leaves the page, unless Bhagya marks it attended.
 _Avoid_: Tentative, pending
 
 **Past show**:

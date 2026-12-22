@@ -15,10 +15,15 @@
   const EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14V4zM6 6h5v2H8v8h8v-3h2v5H6V6z"/></svg>';
 
   /* ---------- dates ---------- */
-  // js-yaml reads 2026-10-30 as a Date at UTC midnight; everything here works on "YYYY-MM-DD" strings
-  const iso = v => v instanceof Date ? v.toISOString().slice(0, 10) : (v == null ? '' : String(v));
-  const now = new Date();
-  const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  // everything here works on "YYYY-MM-DD" strings; 2027-4-3 gets its zeros
+  const iso = v => String(v ?? '').trim().replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/, (_, y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10));
+  // the day it is in New York, where the shows are, so tonight's show is still tonight's for a friend abroad
+  const TODAY = (() => {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date()).forEach(({ type, value }) => { p[type] = value; });
+    return `${p.year}-${p.month}-${p.day}`;
+  })();
   const parts = s => String(s).split('-').map(Number);
   // an upcoming show can have `date: TBA` until its date is announced
   const dated = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -27,17 +32,26 @@
   const dowOf = s => DOW[new Date(utc(s)).getUTCDay()];
   const mon = s => MON[parts(s)[1] - 1];
   const day = s => parts(s)[2];
+  const monDay = s => `${mon(s)} ${day(s)}`;
+  // "Sep 4", or "Sep 4 – 6" and "Jun 30 – Jul 2" for a festival
+  const days = c => !c.endDate || c.endDate === c.date ? monDay(c.date)
+    : `${monDay(c.date)} – ${c.endDate.slice(0, 7) === c.date.slice(0, 7) ? day(c.endDate) : monDay(c.endDate)}`;
   const when = c => {
-    const [y] = parts(c.date);
-    if (c.endDate) return `${mon(c.date)} ${day(c.date)} – ${mon(c.endDate) === mon(c.date) ? '' : mon(c.endDate) + ' '}${day(c.endDate)}, ${y}`;
-    return `${mon(c.date)} ${day(c.date)}, ${y}`;
+    if (!dated(c.date)) return '';
+    const [y] = parts(c.date), [endY] = parts(c.endDate || c.date);
+    return y === endY ? `${days(c)}, ${y}` : `${monDay(c.date)}, ${y} – ${monDay(c.endDate)}, ${endY}`;
   };
-  const clock = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}\u00A0${h < 12 ? 'AM' : 'PM'}`; };
+  // "20:00" shows as 8 PM; anything else ("8:00 PM", "7pm") shows as typed
+  const clock = t => {
+    const [, h, m] = String(t).trim().match(/^(\d{1,2})(?::(\d{2}))?$/) || [];
+    if (h === undefined || h > 23) return /^\s*tba\s*$/i.test(t) ? 'time TBA' : String(t);
+    return `${h % 12 || 12}${Number(m) ? ':' + m : ''}\u00A0${h < 12 ? 'AM' : 'PM'}`;
+  };
 
   /* ---------- names, photos and made-up covers ---------- */
   // an artist's photo lives at static/img/artists/<slug>.jpg, e.g. "Aminé" → amine.jpg, "D’Banj" → dbanj.jpg
-  const slug = name => String(name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const fold = v => String(v).normalize('NFD').replace(/[̀-ͯ’'`]/g, '').toLowerCase(); // without accents and apostrophes
+  const slug = name => fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const artistPhoto = name => name ? `static/img/artists/${slug(name)}.jpg` : null;
   const trackId = url => (String(url || '').match(/track\/([A-Za-z0-9]+)/) || [])[1] || null;
   const track = id => 'https://open.spotify.com/track/' + encodeURIComponent(id);
@@ -63,18 +77,31 @@
   }, true);
 
   /* ---------- the data, from the YAML files in contents/ ---------- */
-  function build(showsDoc, lists, introDoc, playlistDoc) {
-    const shows = (Array.isArray(showsDoc) ? showsDoc : showsDoc.concerts || []).map(c => ({ ...c, date: iso(c.date), end_date: iso(c.end_date) }));
+  // a list from one of the files; an empty bullet in it is skipped
+  const list = (v, what) => {
+    if (v != null && !Array.isArray(v)) throw new Error(`${what} should be a list, with a dash in front of each entry`);
+    return (v || []).filter(x => x != null);
+  };
+  function build(showsDoc, lists, introDoc, songs) {
+    const fromArtists = key => list(lists[key], `${key} in contents/artists.yml`);
+    const shows = list(Array.isArray(showsDoc) ? showsDoc : showsDoc.concerts, 'concerts in contents/concerts.yml').map(c => {
+      const end = iso(c.end_date);
+      return { ...c, date: iso(c.date), end_date: dated(end) ? end : null };
+    });
+    const status = c => String(c.status || '').trim().toLowerCase();
     // a show you've marked Attended is past even on its own date, so a review shows up the same night
     // a show whose date isn't out yet (TBA) is upcoming, after the dated ones
-    const isUp = c => String(c.status || '').toLowerCase() !== 'attended' && (!dated(c.date) || (c.end_date || c.date) >= TODAY);
+    const isUp = c => status(c) !== 'attended' && (!dated(c.date) || (c.end_date || c.date) >= TODAY);
+    // a Maybe whose day went by was skipped: it's in neither list, unless it gets marked Attended
+    const went = shows.filter(c => !isUp(c) && status(c) !== 'maybe');
     const up = shows.filter(isUp).sort((a, b) => (dated(b.date) - dated(a.date)) || (dated(a.date) ? utc(a.date) - utc(b.date) : 0)).map(c => ({
-      artist: c.artist, date: c.date, time: c.time, venue: c.venue, city: c.city,
-      maybe: String(c.status || '').toLowerCase() === 'maybe', friends: c.companions, tickets: c.link, notes: c.notes || null,
+      artist: c.artist, date: c.date, endDate: c.end_date, time: c.time, venue: c.venue, city: c.city,
+      maybe: status(c) === 'maybe', friends: c.companions, tickets: c.link, notes: c.notes || null,
       song: c.song, songId: trackId(c.spotify), preview: c.preview || null, length: c.length, photo: artistPhoto(c.artist)
     }));
-    const past = shows.filter(c => !isUp(c)).sort((a, b) => utc(b.date) - utc(a.date)).map(c => ({
-      artist: c.artist, date: c.date, endDate: c.end_date || null, venue: c.venue, city: c.city, genre: c.genre,
+    const time = c => dated(c.date) ? utc(c.date) : 0;
+    const past = went.slice().sort((a, b) => time(b) - time(a)).map(c => ({
+      artist: c.artist, date: c.date, endDate: c.end_date, venue: c.venue, city: c.city, genre: c.genre,
       score: c.rating, price: c.price, friends: c.companions, pronoun: String(c.pronoun || '').trim().toLowerCase(),
       highlights: c.highlights, wishlist: c.wishlist, review: c.review, hook: c.hook, notes: c.notes || null,
       photo: c.photo || null, artistPhoto: c.seen_as ? artistPhoto(c.seen_as) : null
@@ -83,24 +110,26 @@
     // every artist I've seen: "(x3)" is how many times; a past show adds its performance to the artist in its seen_as
     const known = {};
     const add = (name, row) => (known[name] = known[name] || []).push(row);
-    shows.filter(c => !isUp(c) && c.seen_as).forEach(c => add(String(c.seen_as), { year: c.date.slice(0, 4), score: c.rating ?? null, place: c.place || null }));
-    Object.entries(lists.punch_details || {}).forEach(([name, rows]) => (rows || []).forEach(r =>
+    went.filter(c => c.seen_as).forEach(c => add(String(c.seen_as), { year: dated(c.date) ? c.date.slice(0, 4) : null, score: c.rating ?? null, place: c.place || null }));
+    Object.entries(lists.punch_details || {}).forEach(([name, rows]) => list(rows, `${name} in contents/artists.yml`).forEach(r =>
       add(name, { year: r.year != null ? String(r.year) : null, score: r.score ?? null, place: r.place || null, note: r.note || null })));
     // oldest first; a performance with no year is an older memory, so it goes first
     Object.values(known).forEach(rows => rows.sort((a, b) => (a.year || '0000').localeCompare(b.year || '0000')));
-    const seen = (lists.seen || []).map(raw => {
-      const m = String(raw).match(/^(.*?)\s*\(x(\d+)\)\s*$/);
-      let name = m ? m[1] : String(raw), note = null;
-      const count = m ? Number(m[2]) : 1;
+    const seen = fromArtists('seen').map(raw => {
+      const typed = String(raw), times = typed.match(/\(x(\d+)\)/);
+      let name = typed.replace(/\s*\(x\d+\)/, '').trim(), note = null;
       const n = name.match(/^(.*?)\s*\((.*)\)\s*$/);
       if (n) { name = n[1]; note = n[2]; }
-      const punches = [...(known[name] || []), ...Array(count).fill(null)].slice(0, count);
-      if (count === 1 && !note) note = (punches.find(p => p && p.note) || {}).note || null;
+      // a new show counts as soon as it's added, even before its artist's "(x2)" is raised
+      const rows = known[name] || [], count = Math.max(times ? Number(times[1]) : 1, rows.length);
+      const punches = [...rows, ...Array(count - rows.length).fill(null)];
+      // a performance's note ("Opener with Rema") goes next to the name, with its year when it's one of several
+      if (!note) note = rows.filter(p => p.note).map(p => count > 1 && p.year ? `${p.note}, ${p.year}` : p.note).join(' · ') || null;
       return { name, note, count, punches, photo: artistPhoto(name) };
     });
-    const checklist = block => ({
-      title: (block || {}).title || '',
-      artists: ((block || {}).artists || []).map(raw => {
+    const checklist = key => ({
+      title: (lists[key] || {}).title || '',
+      artists: list((lists[key] || {}).artists, `artists under ${key} in contents/artists.yml`).map(raw => {
         const typed = String(raw), name = typed.replace(/\s*✅️?/g, '').trim();
         const n = name.match(/^(.*?)\s*\((.*)\)\s*$/);
         return { typed, name: n ? n[1] : name, seen: typed.includes('✅'), photo: artistPhoto(n ? n[1] : name) };
@@ -108,21 +137,21 @@
     });
     // favourites name artists in their own styling; "Aminé" finds "Amine" in seen by its slug
     const bySlug = Object.fromEntries(seen.map(a => [slug(a.name), a]));
-    const favConcerts = (lists.fav_concerts || []).map(fc => {
+    const favConcerts = fromArtists('fav_concerts').map(fc => {
       const a = bySlug[slug(fc.artist)] || { punches: [] };
       const p = a.punches.find(p => p && String(p.year) === String(fc.year) && p.place === fc.place) || {};
-      return { name: fc.artist, photo: artistPhoto(fc.artist), year: fc.year, place: fc.venue || fc.place, score: p.score ?? null, rank: fc.rank, review: fc.review };
+      return { name: fc.artist || '', photo: artistPhoto(fc.artist), year: fc.year, place: fc.venue || fc.place, score: p.score ?? null, rank: fc.rank, review: fc.review };
     });
-    const songOf = s => s && { title: s.title, artists: s.artists, id: trackId(s.spotify), preview: s.preview || null, length: s.length };
+    const songOf = s => s && { title: String(s.title || ''), artists: s.artists || '', id: trackId(s.spotify), preview: s.preview || null, length: s.length };
     const intro = introDoc || {};
     return {
       intro: intro.intro || '', me: intro.photo || null, hollup: songOf(intro.hollup), credits: intro.credits || '',
       shoutout: intro.shoutout ? { text: String(intro.shoutout), name: intro.shoutout_name || '', link: intro.shoutout_link || '' } : null,
-      songs: ((playlistDoc || {}).songs || []).map(songOf).filter(s => s.id),
+      songs: songs.map(songOf).filter(s => s.id),
       up, past, seen,
-      dieList: checklist(lists.need_to_see), tagAlong: checklist(lists.tag_along),
-      favArtists: (lists.fav_artists || []).map(name => ({ name, photo: artistPhoto(name) })),
-      favArtistsAlso: (lists.fav_artists_also || []).map(name => ({ name, photo: artistPhoto(name) })),
+      dieList: checklist('need_to_see'), tagAlong: checklist('tag_along'),
+      favArtists: fromArtists('fav_artists').map(String).map(name => ({ name, photo: artistPhoto(name) })),
+      favArtistsAlso: fromArtists('fav_artists_also').map(String).map(name => ({ name, photo: artistPhoto(name) })),
       favConcerts,
       totals: { artists: seen.length, performances: seen.reduce((n, a) => n + a.count, 0) }
     };
@@ -131,13 +160,20 @@
   /* ---------- side A ---------- */
   let D = null;
   const thisYear = () => parts(TODAY)[0];
-  const seenThisYear = () => D.past.filter(s => parts(s.date)[0] === thisYear()).length;
+  // "12 seen this year"; until a new year has its first show, last year's: "12 seen in 2026"
+  function seenLately() {
+    const years = D.past.filter(s => dated(s.date)).map(s => parts(s.date)[0]).filter(v => v <= thisYear()); // a later one is a slip
+    const y = years.length ? Math.max(...years) : thisYear();
+    return { n: years.filter(v => v === y).length, label: y === thisYear() ? 'seen this year' : `seen in ${y}` };
+  }
+  // a past show's score, or null while it has none
+  const scoreOf = s => s.score != null && s.score !== '' && Number.isFinite(Number(s.score)) ? Number(s.score) : null;
   function tiles() {
     const most = D.seen.slice().sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
-    const years = D.seen.flatMap(a => a.punches).filter(p => p && p.year).map(p => Number(p.year));
+    const years = D.seen.flatMap(a => a.punches).filter(p => p && p.year).map(p => Number(p.year)).filter(Number.isFinite);
     const backs = [['artists', D.totals.artists], ['performances', D.totals.performances], most ? [most.name, '×' + most.count] : ['', ''], ['live since', years.length ? Math.min(...years) : thisYear()]];
     const upTile = s => s && { seed: s.artist, small: s.artist, big: dated(s.date) ? `${mon(s.date)}\u00A0${day(s.date)}` : 'TBA', photo: s.photo };
-    const pastTile = s => s && { seed: s.artist, small: s.artist, big: `${s.score}/10`, photo: s.artistPhoto || s.photo };
+    const pastTile = s => s && { seed: s.artist, small: s.artist, big: `${scoreOf(s) ?? '–'}/10`, photo: s.artistPhoto || s.photo };
     // the next two shows and the two latest past shows, preferring past shows that have an artist photo
     const shown = [...new Set([...D.past.filter(s => s.artistPhoto), ...D.past])];
     const fronts = [upTile(D.up[0]), pastTile(shown[0]), pastTile(shown[1]), upTile(D.up[1])];
@@ -169,8 +205,8 @@
   function upRow(s, i) {
     const has = dated(s.date), n = has ? daysFrom(s.date) : null;
     const cd = !has ? 'date TBA' : n === 0 ? 'tonight' : n === 1 ? 'tomorrow' : n < 0 ? 'on now' : `${n} days`;
-    const meta = [has && `${mon(s.date)} ${day(s.date)}`, s.venue, s.city, s.time && clock(s.time)].filter(Boolean).map(esc).join(' · ');
-    const tix = /^https?:\/\//.test(s.tickets || '') ? `<a class="mx-tix" href="${esc(s.tickets)}" target="_blank" rel="noopener">Tickets</a>` : '';
+    const meta = [has && days(s), s.venue, s.city, s.time && clock(s.time)].filter(Boolean).map(esc).join(' · ');
+    const tix = /^https?:\/\//i.test(s.tickets || '') ? `<a class="mx-tix" href="${esc(s.tickets)}" target="_blank" rel="noopener">Tickets</a>` : '';
     return `<li class="mx-up${s.maybe ? ' is-maybe' : ''}">
       ${has ? `<div class="mx-cal" aria-hidden="true"><span>${mon(s.date)}</span><b>${day(s.date)}</b><span>${dowOf(s.date)}</span></div>` : '<div class="mx-cal is-tba" aria-hidden="true"><span>date</span><b>TBA</b></div>'}
       <div>
@@ -183,23 +219,23 @@
   }
 
   function pastRow(s, i) {
-    const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
-    const sc = hasScore ? Number(s.score) : null;
+    const sc = scoreOf(s), hasScore = sc !== null;
     return `<li><button type="button" class="mx-past" data-i="${i}" aria-haspopup="dialog">
       ${art('mx-cov', s.artist, initials(s.artist), s.photo, s.artist)}
-      <span class="mx-main"><b>${esc(s.artist)}</b><span class="mx-meta">${esc(when(s))} · ${esc(s.venue)}</span>${s.hook ? `<span class="mx-hl mx-hook">${esc(s.hook)}</span>` : s.highlights ? `<span class="mx-hl">${esc(asText(s.highlights))}</span>` : ''}</span>
+      <span class="mx-main"><b>${esc(s.artist)}</b><span class="mx-meta">${[when(s), s.venue].filter(Boolean).map(esc).join(' · ')}</span>${s.hook ? `<span class="mx-hl mx-hook">${esc(s.hook)}</span>` : s.highlights ? `<span class="mx-hl">${esc(asText(s.highlights))}</span>` : ''}</span>
       <span class="mx-score${hasScore ? holeCls(sc) : ''}" aria-label="${hasScore ? `${sc} out of 10` : 'Not rated'}"><b>${hasScore ? sc : '–'}</b><small>/10</small></span>
       <span class="mx-past-go" aria-hidden="true">›</span>
     </button></li>`;
   }
 
   function sideA() {
+    const lately = seenLately();
     return `<header class="pl-head pl-tint">
         <div class="pl-head-in">
           <button class="pl-mosaic" type="button" aria-pressed="false" aria-label="Turn the cover over">${mosaic()}<span class="pl-mosaic-hint" aria-hidden="true">↻</span></button>
           <div class="pl-head-copy">
             <h1 class="pl-title">concerts</h1>
-            <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${seenThisYear()}</b> seen this year</p>
+            <p class="pl-meta"><b>${D.up.length}</b> upcoming · <b>${lately.n}</b> ${lately.label}</p>
           </div>
         </div>
       </header>
@@ -228,11 +264,10 @@
   const modalScreen = window.matchMedia('(min-width: 768px)');
   function story(c) {
     const f = c.friends, p = c.price && String(c.price).trim();
-    const who = !f ? '' : /^(alone|solo)$/i.test(f) ? 'I went solo' : `I went with <b>${esc(f)}</b>`;
-    const paid = !p ? '' : /^free\b/i.test(p) ? 'got in free' : `paid <b>${esc(p)}</b>`;
-    if (who && paid) return `${who} and ${paid}.`;
-    if (who) return `${who}.`;
-    return paid ? `I ${paid}.` : '';
+    const who = !f || /^\s*tb[ad]\s*$/i.test(f) ? '' : /^(alone|solo)$/i.test(f) ? 'I went solo' : `I went with <b>${esc(f)}</b>`;
+    const paid = !p ? '' : /^free\b/i.test(p) ? `got in free${esc(p.slice(4))}` : `paid <b>${esc(p)}</b>`;
+    const said = who && paid ? `${who} and ${paid}` : who || (paid && `I ${paid}`);
+    return said && !/[.!?](<\/b>)?$/.test(said) ? `${said}.` : said; // "got in free!" has its mark already
   }
   function openSheet(i, from) {
     const s = D.past[i]; if (!s) return;
@@ -241,8 +276,7 @@
     const stepping = from === undefined && !$('.mx-sheet').hidden;
     const stepDir = stepping && sheetIndex >= 0 ? Math.sign(i - sheetIndex) : 0;
     sheetIndex = i;
-    const hasScore = s.score != null && s.score !== '' && Number.isFinite(Number(s.score));
-    const sc = hasScore ? Number(s.score) : null;
+    const sc = scoreOf(s), hasScore = sc !== null;
     const wish = s.pronoun === 'he' ? 'Wish He Performed' : s.pronoun === 'she' ? 'Wish She Performed' : "Wish I'd Heard";
     const sets = [];
     if (s.highlights) sets.push(`<div><dt>The highlights</dt><dd>${esc(asText(s.highlights))}</dd></div>`);
@@ -261,7 +295,7 @@
         <div class="mx-sh-body">
           ${s.genre ? `<p class="mx-kick">${esc(s.genre)}</p>` : ''}
           <h3 class="mx-shtitle">${esc(s.artist)}</h3>
-          <span class="mx-meta">${esc(s.venue)}, ${esc(s.city)} · ${esc(when(s))}</span>
+          <span class="mx-meta">${[[s.venue, s.city].filter(Boolean).join(', '), when(s)].filter(Boolean).map(esc).join(' · ')}</span>
           <div class="mx-shscore${hasScore ? holeCls(sc) : ''}"><b>${hasScore ? sc : '–'}</b><span>/10</span></div>
           ${story(s) ? `<p class="mx-said">${story(s)}</p>` : ''}
           ${sets.length ? `<dl class="mx-sets">${sets.join('')}</dl>` : ''}
@@ -337,7 +371,7 @@
     return `<span class="pl-punch" role="img" aria-label="${esc(label)}"><i class="pl-yr" aria-hidden="true">${esc(p.year || '')}</i><span class="pl-hole${holeCls(p.score)}" aria-hidden="true">${p.score == null ? '' : esc(p.score)}</span><i class="pl-pl" aria-hidden="true">${esc(p.place || '')}</i></span>`;
   }
   // scores out of 10 on an artist's performances; artists with none sort last
-  const scoresOf = a => a.punches.filter(p => p && p.score != null).map(p => Number(p.score));
+  const scoresOf = a => a.punches.map(p => p && scoreOf(p)).filter(n => n != null);
   const topScore = a => scoresOf(a).length ? Math.max(...scoresOf(a)) : -1;
   const avgScore = a => scoresOf(a).length ? scoresOf(a).reduce((x, y) => x + y, 0) / scoresOf(a).length : -1;
   const fmtAvg = n => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
@@ -349,12 +383,12 @@
       top: (a, b) => topScore(b) - topScore(a) || avgScore(b) - avgScore(a) || b.count - a.count || byName(a, b),
       avg: (a, b) => avgScore(b) - avgScore(a) || topScore(b) - topScore(a) || b.count - a.count || byName(a, b)
     };
-    const q = searchQuery.trim().toLowerCase();
-    const list = (q ? D.seen.filter(a =>
-      a.name.toLowerCase().includes(q) ||
-      (a.note && a.note.toLowerCase().includes(q)) ||
-      a.punches.some(p => p && ((p.place && p.place.toLowerCase().includes(q)) || (p.year && p.year.includes(q))))
-    ) : D.seen.slice()).sort(sorts[sortBy] || byName);
+    // names also match without their accents, punctuation and spaces: "Aminé" finds Amine, "D-Banj" D’Banj and "Ne-Yo" NeYo
+    const plain = v => fold(v).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const q = searchQuery.trim().toLowerCase(), key = plain(q), apart = new RegExp(`(^| )${[...key.replace(/ /g, '')].join(' ?')}`, 'u');
+    const hit = v => v && (String(v).toLowerCase().includes(q) || (key && (plain(v).includes(key) || apart.test(plain(v)))));
+    const list = (q ? D.seen.filter(a => [a.name, a.note, ...a.punches.flatMap(p => p ? [p.place, p.year] : [])].some(hit))
+      : D.seen.slice()).sort(sorts[sortBy] || byName);
     if (!list.length) return '<li class="empty pl-search-empty">No matching artists.</li>';
     return list.map(a => `<li class="pl-artist${a.punches.some(p => p && p.year) ? ' has-yr' : ''}${a.punches.some(p => p && p.place) ? ' has-pl' : ''}">
       ${art('pl-ava', a.name, [...a.name][0] || '', a.photo, a.name, true)}
@@ -433,12 +467,13 @@
       ${c.review ? `<div class="pl-fav-rev" id="fc-${i}" hidden>${String(c.review).split('\n').map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     </li>`).join('');
   function aboutHtml() {
+    const lately = seenLately();
     return `<div class="pl-about-in">
         <button class="pl-about-close" type="button" aria-label="Close about"><b aria-hidden="true">×</b> close</button>
         <div class="pl-about-head">
           ${D.me ? `<span class="pl-me ph has-photo">${photo(D.me, '')}</span>` : ''}
           <div><h2 tabindex="-1">about</h2>
-          <p class="pl-about-sub">${D.up.length} upcoming · ${seenThisYear()} seen this year · ${D.totals.artists} artists all-time</p></div>
+          <p class="pl-about-sub">${D.up.length} upcoming · ${lately.n} ${lately.label} · ${D.totals.artists} artists all-time</p></div>
         </div>
         <div class="pl-ab-tabs" role="tablist" aria-label="About">
           <button class="pl-ab-tab" type="button" role="tab" aria-selected="true" aria-controls="ab-intro" data-panel="intro">about</button>
@@ -600,7 +635,7 @@
   const songFor = key => {
     if (key === 'hollup') return D.hollup;
     const s = /^up-\d+$/.test(key || '') ? D.up[Number(key.slice(3))] : null;
-    return s && s.songId ? { title: s.song, artists: s.artist, id: s.songId, preview: s.preview, length: s.length } : null;
+    return s && s.songId ? { title: s.song || '', artists: s.artist || '', id: s.songId, preview: s.preview, length: s.length } : null;
   };
   function showState() {
     if (!cur) return;
@@ -834,10 +869,14 @@
   /* ---------- load ---------- */
   // a preview can hand the files over in window.CONCERTS_FILES instead of the page fetching them
   const load = path => (window.CONCERTS_FILES && path in window.CONCERTS_FILES ? Promise.resolve(window.CONCERTS_FILES[path])
-    : fetch(path).then(r => { if (!r.ok) throw new Error(path); return r.text(); })).then(t => jsyaml.load(t) || {});
-  Promise.all([load('contents/concerts.yml'), load('contents/artists.yml'), load('contents/intro.yml'), load('contents/playlist.yml').catch(() => ({}))])
-    .then(([shows, lists, intro, playlist]) => {
-      D = build(shows, lists, intro, playlist);
+    : fetch(path).then(r => { if (!r.ok) throw new Error(`${path} could not be fetched (${r.status})`); return r.text(); })).then(t => {
+      try { return jsyaml.load(t, { schema: jsyaml.FAILSAFE_SCHEMA.extend({ implicit: [jsyaml.types.null] }) }) || {}; } // as typed: 25.50 and 007 stay that way
+      catch (e) { throw new Error(e.mark ? `there's a typo in ${path}, on line ${e.mark.line + 1} or somewhere above it, often a missing dash, a missing " or a missing space after a colon (${e.reason})` : `${path}: ${e.message}`); }
+    });
+  Promise.all([load('contents/concerts.yml'), load('contents/artists.yml'), load('contents/intro.yml'),
+    load('contents/playlist.yml').then(p => list(p.songs, 'songs in contents/playlist.yml')).catch(e => { console.error(e); return []; })])
+    .then(([shows, lists, intro, songs]) => {
+      D = build(shows, lists, intro, songs);
       if (D.me) $('.pl-who-face').innerHTML = `<img src="${esc(D.me)}" alt="">`;
       $('.pl-a').innerHTML = sideA();
       $('.pl-b').innerHTML = sideB();
@@ -848,7 +887,8 @@
       if (!cur) $('.pl-mini-in').hidden = true;
       recolor(); paintSong(); wireSwipe();
     })
-    .catch(() => {
-      $('.pl-a').innerHTML = '<p class="empty" style="padding: 80px 16px">The concert list could not be loaded. Check that the files in <code>contents/</code> are there.</p>';
+    .catch(e => {
+      console.error(e);
+      $('.pl-a').innerHTML = `<p class="empty" style="padding: 80px 16px">The concert list could not be loaded: ${esc(e.message)}.</p>`;
     });
 })();
