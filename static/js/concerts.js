@@ -755,19 +755,23 @@
   audio.addEventListener('error', () => { loaded = null; $('.pl-mini-play').classList.remove('is-loading'); showState(); });
 
   function wireSwipe() {
+    // the song follows a finger going sideways. A finger scrolling the page often starts here too, and can drift far to
+    // the side before the browser takes over and cancels the swipe: that one must not skip the song, so once it goes more up or
+    // down than sideways, the song is back in its place. Only the first finger on the screen counts, or the mouse's main button
     const sw = $('.pl-mini-swipe');
-    let x0 = null, dx = 0;
-    sw.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; sw.classList.add('is-drag'); sw.setPointerCapture(e.pointerId); });
-    sw.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; sw.style.transform = `translateX(${dx}px)`; sw.style.opacity = String(1 - Math.min(Math.abs(dx) / 220, .6)); });
-    const end = () => {
-      if (x0 === null) return;
-      x0 = null; sw.classList.remove('is-drag');
-      if (dx < -48) nextSong(); else if (dx > 48) prevSong();
-      if (dx !== 0) {
-        sw.style.transition = 'transform .25s ease, opacity .25s ease';
-        sw.style.transform = ''; sw.style.opacity = '';
-        setTimeout(() => { sw.style.transition = ''; }, 260);
-      }
+    let from = null, dx = 0;
+    const slide = x => { dx = x; sw.style.transform = x ? `translateX(${x}px)` : ''; sw.style.opacity = x ? String(1 - Math.min(Math.abs(x) / 220, .6)) : ''; };
+    sw.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button || e.ctrlKey) return; from = [e.clientX, e.clientY]; sw.classList.add('is-drag'); sw.setPointerCapture(e.pointerId); });
+    sw.addEventListener('pointermove', e => {
+      if (!from || !e.isPrimary) return;
+      const x = e.clientX - from[0], y = e.clientY - from[1];
+      slide(Math.abs(x) > 8 && Math.abs(x) > Math.abs(y) ? x : 0);
+    });
+    const end = e => {
+      if (!from || !e.isPrimary) return;
+      const went = e.type === 'pointerup' ? dx : 0;
+      from = null; sw.classList.remove('is-drag'); slide(0);
+      if (went < -48) nextSong(); else if (went > 48) prevSong();
     };
     sw.addEventListener('pointerup', end);
     sw.addEventListener('pointercancel', end);
