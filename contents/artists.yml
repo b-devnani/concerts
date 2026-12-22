@@ -1,5 +1,5 @@
 # Bhagya's all-time lists, exactly as Bhagya typed them (see docs/adr/0001). Do not tidy spelling or names.
-# seen: every artist Bhagya has seen live, in Bhagya's order. "(x3)" means seen three times.
+# seen: every artist Bhagya has seen live, in Bhagya's order. "(x3)" means seen three times; raise it by one when you see them again.
 # need_to_see: Bhagya's die-peacefully list, under Bhagya's own heading. A ✅ here means seen; the page shows it crossed out.
 # tag_along: artists Bhagya wouldn't mind tagging along to see, under Bhagya's own heading. Bhagya asked for these names in each
 #   artist's own styling (as on Spotify), so this list is the one place names aren't as typed.

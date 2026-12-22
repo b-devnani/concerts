@@ -7,7 +7,7 @@ A personal record of every show Bhagya goes to: what's upcoming, and what Bhagya
 ### The record
 
 **Side A**:
-The now side: a small player (songs from summer arc), the upcoming shows, then this year's past shows. The introduction opens from a button in its top-left corner.
+The now side: the upcoming shows, then the past shows. The introduction opens from a button in its top-left corner.
 _Avoid_: Home, main page, tab
 
 **Side B**:
@@ -19,8 +19,11 @@ Bhagya's own words, telling visitors from Instagram who Bhagya is and how the ob
 _Avoid_: Bio, about, intro text
 
 **Summer arc**:
-Bhagya's Spotify playlist; a random song from it plays at the top of side A. The page never names it.
+Bhagya's Spotify playlist; the player starts on a random song from it and skips through the rest. The page never names it.
 _Avoid_: Station, radio, mix
+
+**Player**:
+The bar at the bottom of both sides, which plays songs from summer arc, the favorite songs and "Hollup". It's the only player on the page; the introduction hides it.
 
 ### Shows
 
@@ -33,7 +36,7 @@ A show that hasn't happened yet. Its section is called "upcoming".
 _Avoid_: Coming up, future show, next show
 
 **Maybe**:
-An upcoming show Bhagya hasn't committed to. Every other upcoming show is a definite.
+An upcoming show Bhagya hasn't committed to. Every other upcoming show is a definite. Once its day has passed it was skipped, and it leaves the page, unless Bhagya marks it attended.
 _Avoid_: Tentative, pending
 
 **Past show**:

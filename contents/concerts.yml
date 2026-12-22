@@ -5,12 +5,12 @@
 #   artist, date (YYYY-MM-DD, or TBA until it's announced: the show waits at the end of Upcoming), end_date (multi-day festivals), time ("20:00"),
 #   venue, city, country, genre,
 #   place         short label for punch cards: MSG, BK, NYC, NJ, DC, CHI, LOS, OAK, SF, India, VMAs, Afro+, Stanford, Coachella, Lolla, LID (Lost in Riddim), UIUC, SOB's, Soulection, Central Park, Barclays, Red Bull
-#   status        Maybe for a show you might go to (it gets a "Maybe" tag); leave out when you're definitely going; Attended once you've been
+#   status        Maybe for a show you might go to (it gets a "Maybe" tag, and leaves the page once its day has passed); leave out when you're definitely going; Attended once you've been
 #   rating        score out of 10
 #   price         what you paid, e.g. "$35" or Free
 #   companions    your friends, exactly as you typed them ("Alone" shows as "I went solo")
 #   hook          one line that sums up a past show, shown on its row under Been there (exactly as typed)
-#   seen_as       for a past show, the artist it counts for in contents/artists.yml (as typed in seen), so it adds a performance
+#   seen_as       for a past show, the artist it counts for in contents/artists.yml (as typed in seen, without "(x2)"), so it adds a performance
 #   photo         a picture for a past show, e.g. static/img/shows/dave.jpg (your own photos are best)
 #   highlights    standout songs or moments
 #   wishlist      songs you wish the artist played
@@ -21,7 +21,7 @@
 #   song          your favorite song by the artist (upcoming shows get a play button)
 #   spotify       Spotify track link for that song, e.g. https://open.spotify.com/track/...
 #   preview       Spotify's 30-second clip of that song, which the player plays; python3 tools/clips.py fills it in
-#   length        that song's length, e.g. "3:27" (shown on the player before it plays)
+#   length        that song's length, e.g. "3:27" (shown next to the song on an upcoming show)
 concerts:
   - artist: Cleo Sol
     pronoun: she

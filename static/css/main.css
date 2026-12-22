@@ -1,6 +1,12 @@
 /* concerts: a playlist page. Side A has upcoming shows and the shows I've been to, side B the all-time lists,
    and "about" opens the intro with fav artists and fav concerts. The bar at the bottom is the only player. */
 :root { color-scheme: dark; }
+/* --hc is the colour of the song in the player. It's set on the four places it tints (.pl-tint): the header, side B's band,
+   the about page and the player. Registered as a colour so that it can fade: a gradient can't fade by itself, but one mixed
+   from a fading colour does. It isn't passed down to anything inside, or a slow phone would restyle the whole page for every
+   frame of the fade. It starts as the page's own black, and the first song's colour comes up from that */
+@property --hc { syntax: "<color>"; inherits: false; initial-value: #121212; }
+.pl-tint { --hc: #121212; transition: --hc .6s ease; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: #121212; margin: 0; }
 
@@ -15,14 +21,13 @@ body { background: #121212; margin: 0; }
   --t-font: var(--disp); --t-w: 500; --cv-font: var(--disp); --cv-w: 700; --sub: var(--ui); --sub-w: 400;
   --r: 8px; --rc: 2px;
   --wrap: 1200px; --px: 16px;
+  /* the room the bar takes up at the bottom of the screen, and the most a phone keeps free under it for its home bar */
+  --bar: 73px; --strip: env(safe-area-max-inset-bottom, 36px);
   --hole: #050505; --hole-ring: #333336; --hole-ink: #ffffff;
   --sheet: #1f1f1f;
-  /* --hc is the colour of the song in the player: it tints the header, the about page and the player */
-  --hc: #2d5bff;
-  --head: linear-gradient(180deg, color-mix(in srgb, var(--hc) 78%, #000) 0%, color-mix(in srgb, var(--hc) 26%, var(--bg)) 64%, var(--bg) 100%);
-  --mini: color-mix(in srgb, var(--hc) 50%, #121212); --mini-ink: #ffffff; --mini-mut: rgba(255, 255, 255, .74);
-  background: var(--bg); color: var(--fg); display: flex; flex-direction: column; font-family: var(--ui); font-size: 15px; line-height: 1.45;
-  margin: 0 auto; min-height: 100vh; min-height: 100dvh; overflow-x: clip; position: relative; width: 100%;
+  --mini-ink: #ffffff; --mini-mut: rgba(255, 255, 255, .74);
+  background: var(--bg); box-sizing: border-box; color: var(--fg); display: flex; flex-direction: column; font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  margin: 0 auto; min-height: 100vh; min-height: 100dvh; overflow-x: clip; padding-bottom: calc(var(--bar) + var(--strip)); position: relative; width: 100%;
   -webkit-font-smoothing: antialiased;
 }
 /* the header and the top bar use Figtree; side B is set in Oswald */
@@ -76,7 +81,7 @@ body { background: #121212; margin: 0; }
 .pl-rec:not(.is-learned) .pl-rec-disc span { font-size: 11px; height: 15px; width: 15px; }
 
 /* header: four tiles that turn over to the all-time numbers */
-.pl-head { background: var(--head); padding: 64px 0 6px; }
+.pl-head { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 78%, #000) 0%, color-mix(in srgb, var(--hc) 26%, var(--bg)) 64%, var(--bg) 100%); padding: 64px 0 6px; }
 .pl-head-in { margin: 0 auto; max-width: var(--wrap); padding: 0 var(--px); width: 100%; }
 .pl-mosaic { background: none; border: 0; border-radius: var(--rc); box-shadow: 0 16px 40px rgba(0,0,0,.4); cursor: pointer; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 200px; margin: 0 auto 18px; overflow: hidden; padding: 0; position: relative; transition: transform .25s ease, box-shadow .25s ease; width: 200px; }
 .pl-mosaic-hint { align-items: center; background: rgba(0, 0, 0, .58); border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%; color: #fff; display: grid; font-size: 13px; font-weight: 700; height: 26px; opacity: .78; place-items: center; pointer-events: none; position: absolute; right: 8px; top: 8px; transition: opacity .2s, transform .25s; width: 26px; z-index: 4; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -107,6 +112,8 @@ body { background: #121212; margin: 0; }
 .pl-desc { color: var(--soft); display: grid; font-size: 14.5px; gap: 10px; line-height: 1.52; }
 .pl-desc p { margin: 0; }
 .pl-song-link { background: none; border: 0; color: var(--fg); cursor: pointer; font: inherit; font-weight: 700; padding: 0; text-decoration: underline; text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* about hides the player, so while the song plays its word carries a pause sign */
+.pl-song-link.is-on::after { border: solid var(--hot); border-width: 0 3px; content: ""; display: inline-block; height: .7em; margin-left: 5px; width: 9px; }
 .pl-meta { color: var(--mut); font-family: var(--sub); font-size: 12.5px; font-weight: var(--sub-w); margin: 6px 0 0; }
 .pl-meta b { color: var(--fg); font-weight: 700; }
 
@@ -168,18 +175,24 @@ body { background: #121212; margin: 0; }
 
 /* the dock: a past show's sheet and the player, stuck to the bottom of the screen */
 .mx-backdrop { animation: fade .2s ease both; background: rgba(0, 0, 0, .58); inset: 0; position: fixed; z-index: 9; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.mx-dock { bottom: 0; display: grid; flex: 0 0 auto; gap: 6px; padding: 0 8px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: none; position: sticky; width: 100%; z-index: 7; }
+/* fixed to the screen, not stuck to the page: on iOS 26 a stuck bar is reported to stay where Safari's toolbar was once the
+   toolbar slides away (developer.apple.com/forums/thread/801028). As a toolbar comes and goes only bottom changes: when the
+   padding did, the whole page was laid out again mid-scroll */
+.mx-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); display: grid; gap: 6px; left: 0; padding: 0 7px; pointer-events: none; position: fixed; right: 0; z-index: 7; }
 .app.has-sheet .mx-dock { z-index: 10; }
 .mx-dock > * { pointer-events: auto; }
 /* about hides the player; a song started there (Hollup) keeps playing */
+.app.is-about { padding-bottom: 0; }
 .app.is-about .mx-dock { display: none; }
-.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px var(--r) var(--r); box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; scrollbar-color: var(--s3) transparent; scrollbar-width: thin; }
+/* its top stays on the screen when that's short, also under a phone's address bar (dvh; older browsers only know vh) */
+.mx-sheet { animation: up .3s cubic-bezier(.2,.8,.2,1) both; background: var(--sheet); border-radius: 18px 18px 14px 14px; box-shadow: 0 -12px 40px rgba(0,0,0,.35); color: var(--fg); max-height: min(560px, 72vh, calc(100vh - 87px)); max-height: min(560px, 72vh, calc(100dvh - 87px - env(safe-area-inset-bottom, 0px))); outline: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; position: relative; scrollbar-color: var(--s3) transparent; scrollbar-width: thin; }
 .mx-sheet::-webkit-scrollbar { width: 6px; }
 .mx-sheet::-webkit-scrollbar-track { background: transparent; }
 .mx-sheet::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 999px; }
 .mx-grab { background: var(--s3); border-radius: 3px; height: 4px; margin: 0 auto 10px; width: 38px; }
-/* the close button sits 8px inside the cover's top-right corner */
-.mx-x { background: rgba(0, 0, 0, .55); border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: grid; height: 40px; place-items: center; position: absolute; right: 26px; top: 30px; transition: background .18s; width: 40px; z-index: 2; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* the close button sits 8px inside the cover's top-right corner, and stays there while a long review scrolls under it */
+.mx-pin { height: 0; position: sticky; top: 4px; z-index: 2; }
+.mx-x { background: rgba(0, 0, 0, .55); border: 0; border-radius: 50%; color: #fff; cursor: pointer; display: grid; height: 40px; place-items: center; position: absolute; right: 8px; top: 8px; transition: background .18s; width: 40px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .mx-shcov { border-radius: var(--rc); box-shadow: 0 12px 30px rgba(0,0,0,.28); display: grid; font-family: var(--cv-font); font-size: 34px; font-weight: var(--cv-w); height: 132px; margin: 6px 0 14px; overflow: hidden; place-items: center; width: 132px; }
 /* a show's picture is shown whole (many are posters), over a blurred copy of itself that fills the rest of the frame */
 /* behind a photo: the photo's own darkened colour, never the made-up cover, so nothing bright shows if the blur paints late (iOS Safari) */
@@ -208,14 +221,19 @@ body { background: #121212; margin: 0; }
 .mx-sh-pos { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* the player: swipe the song for another; play plays the song's 30-second clip */
-.pl-mini-in { align-items: center; background: var(--mini); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--mini-ink); display: grid; gap: 8px; grid-template-columns: 40px minmax(0, 1fr) auto auto; min-height: 56px; overflow: hidden; padding: 8px 8px 10px; position: relative; transition: background .35s; }
-.pl-mini-swipe { align-items: center; cursor: grab; display: grid; gap: 10px; grid-column: 1 / 3; grid-template-columns: 40px minmax(0, 1fr); touch-action: pan-y; user-select: none; }
-.pl-mini-swipe.is-drag { cursor: grabbing; }
-.pl-cover { border-radius: var(--rc); display: grid; height: 40px; overflow: hidden; place-items: center; width: 40px; }
+.pl-mini-in { --cov: 44px; align-items: center; background: color-mix(in srgb, var(--hc) 50%, #121212); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.48); color: var(--mini-ink); display: grid; gap: 4px; grid-auto-flow: column; grid-template-columns: var(--cov) minmax(0, 1fr); min-height: 56px; overflow: hidden; padding: 8px 8px 11px; position: relative; }
+@supports not (color: color-mix(in srgb, red, blue)) { .pl-mini-in { background: var(--s2); } } /* iPhones before iOS 16.2 */
+.pl-mini-swipe { align-items: center; cursor: grab; display: grid; gap: 10px; grid-column: 1 / 3; grid-template-columns: var(--cov) minmax(0, 1fr); touch-action: pan-y; transition: transform .25s ease, opacity .25s ease; -webkit-user-select: none; user-select: none; }
+.pl-mini-swipe.is-drag { cursor: grabbing; transition: none; }
+.pl-mini-swipe img { pointer-events: none; } /* or a mouse picks up the picture instead of the song */
+.pl-cover { border-radius: 5px; display: grid; height: var(--cov); overflow: hidden; place-items: center; width: var(--cov); }
 .pl-cover b { font-family: var(--cv-font); font-size: 15px; font-weight: var(--cv-w); }
-.pl-mini-t { font-family: var(--t-font); font-size: 14px; font-weight: var(--t-w); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-mini-a { color: var(--mini-mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-mini-play { background: var(--play-bg); border: 0; border-radius: 50%; color: var(--play-ink); cursor: pointer; display: grid; height: 38px; padding: 0; place-items: center; text-decoration: none; transition: transform .15s; width: 38px; }
+/* behind album art: a plain dark square, never the made-up cover, so nothing bright flashes while the art loads */
+.pl-cover.has-photo { background: rgba(0, 0, 0, .3); }
+.pl-cover.has-photo b { display: none; }
+.pl-mini-t { font-family: var(--t-font); font-size: 15px; font-weight: var(--t-w); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-mini-a { color: var(--mini-mut); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-mini-play { background: var(--play-bg); border: 0; border-radius: 50%; color: var(--play-ink); cursor: pointer; display: grid; height: 42px; padding: 0; place-items: center; text-decoration: none; transition: transform .15s; width: 42px; }
 .pl-mini-play svg { fill: currentColor; height: 16px; margin-left: 2px; width: 16px; }
 .pl-mini-play.is-on svg { margin-left: 0; }
 .pl-mini-play.is-loading { animation: pulse 1s ease-in-out infinite; }
@@ -223,11 +241,12 @@ body { background: #121212; margin: 0; }
 .pl-icon:disabled { cursor: default; opacity: .32; }
 .pl-icon svg { fill: currentColor; height: 20px; width: 20px; }
 .pl-mini-ext svg { height: 17px; opacity: .82; width: 17px; }
-.pl-mini-prev, .pl-mini-ext { display: none; }
-.pl-mini-bar { bottom: 0; cursor: pointer; height: 10px; left: 8px; position: absolute; right: 8px; }
+.pl-mini-ext { display: none; }
+@media (max-width: 359px) { .pl-mini-prev { display: none; } } /* no room; swiping right goes back too */
+.pl-mini-bar { bottom: 0; cursor: pointer; height: 10px; left: 14px; position: absolute; right: 14px; }
 .pl-mini-bar::before { background: currentColor; bottom: 0; content: ""; height: 2px; left: 0; opacity: .22; position: absolute; right: 0; transition: height .15s; }
 .pl-mini-bar i { background: currentColor; bottom: 0; display: block; height: 2px; left: 0; opacity: 1; position: absolute; transition: height .15s; width: var(--pct, 0%); }
-.pl-mini-bar:hover::before, .pl-mini-bar:hover i, .pl-mini-bar:focus-visible::before, .pl-mini-bar:focus-visible i { height: 4px; }
+.pl-mini-bar:focus-visible::before, .pl-mini-bar:focus-visible i { height: 4px; }
 
 /* side B: filter chips, the two lists, and every artist I've seen */
 .pl-b-head { padding: 68px 0 6px; }
@@ -260,7 +279,7 @@ body { background: #121212; margin: 0; }
 .pl-search { align-items: center; background: var(--s1); border: 1px solid var(--line); border-radius: 999px; color: var(--mut); display: inline-flex; flex: 1 1 100%; gap: 7px; height: 34px; padding: 0 8px 0 12px; transition: border-color .18s, background .18s; }
 .pl-search:focus-within { background: var(--s2); border-color: rgba(255, 255, 255, .32); color: var(--fg); }
 .pl-search svg { fill: currentColor; flex: none; height: 15px; width: 15px; }
-.pl-search-in { background: none; border: 0; color: var(--fg); flex: 1; font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-size: 13px; min-width: 0; outline: none; }
+.pl-search-in { background: none; border: 0; color: var(--fg); flex: 1; font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; font-size: 16px; min-width: 0; outline: none; } /* under 16px, iPhones zoom the page in on a tap */
 .pl-search-in::placeholder { color: var(--mut); }
 .pl-search-in::-webkit-search-cancel-button { display: none; }
 .pl-search-x { background: none; border: 0; border-radius: 50%; color: var(--mut); cursor: pointer; display: grid; font-size: 16px; height: 22px; line-height: 1; padding: 0; place-items: center; width: 22px; }
@@ -357,6 +376,7 @@ body { background: #121212; margin: 0; }
 
 /* ---------- pointer hover polish ---------- */
 @media (hover: hover) {
+  .pl-search-in { font-size: 13px; }
   .pl-who:hover { background: color-mix(in srgb, var(--s2) 85%, transparent); border-color: rgba(255, 255, 255, .2); }
   .pl-back:hover, .pl-about-close:hover { background: var(--s3); }
   .pl-rec:hover .pl-rec-disc { transform: rotate(22deg); }
@@ -366,6 +386,7 @@ body { background: #121212; margin: 0; }
   .mx-fav:hover { background: var(--s2); }
   .mx-fav:hover i { transform: scale(1.06); }
   .pl-mini-play:hover { transform: scale(1.06); }
+  .pl-mini-bar:hover::before, .pl-mini-bar:hover i { height: 4px; }
   .pl-icon:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
   .mx-x:hover { background: rgba(0, 0, 0, .78); }
   .mx-sh-step:not(:disabled):hover { background: var(--s2); border-color: rgba(255, 255, 255, .22); }
@@ -377,16 +398,13 @@ body { background: #121212; margin: 0; }
 
 /* ---------- wider phones & phablets (>= 560px) ---------- */
 @media (min-width: 560px) {
-  .pl-mini-prev, .pl-mini-ext { display: grid; }
-  .pl-mini-in { grid-template-columns: 40px minmax(0, 1fr) auto auto auto auto; }
+  .pl-mini-ext { display: grid; }
 }
 
 /* ---------- tablets & small laptops (>= 680px) ---------- */
 @media (min-width: 680px) {
-  .app {
-    --px: 24px;
-    --head: linear-gradient(180deg, color-mix(in srgb, var(--hc) 74%, #000) 0%, color-mix(in srgb, var(--hc) 22%, var(--bg)) 66%, var(--bg) 100%);
-  }
+  .app { --px: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } /* clear of the notch on a phone held sideways */
+  .pl-head { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 74%, #000) 0%, color-mix(in srgb, var(--hc) 22%, var(--bg)) 66%, var(--bg) 100%); }
   .pl-bar > * { margin-top: 14px; }
 
   /* Spotify-style horizontal playlist hero */
@@ -457,8 +475,13 @@ body { background: #121212; margin: 0; }
   }
 
   /* Centered floating mini-player dock */
-  .mx-dock { padding: 0 var(--px) 14px; }
-  .pl-mini-in { border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.48); margin: 0 auto; max-width: 580px; padding: 9px 12px 11px; width: 100%; }
+  .app { --bar: 76px; --strip: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+  .mx-dock { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); padding: 0 var(--px); }
+  .pl-mini-in { --cov: 40px; gap: 8px; margin: 0 auto; max-width: 580px; padding: 9px 12px 11px; width: 100%; }
+  .pl-cover { border-radius: var(--rc); }
+  .pl-mini-t { font-size: 14px; }
+  .pl-mini-a { font-size: 12px; }
+  .pl-mini-play { height: 38px; width: 38px; }
 
   /* About page medium screens */
   .pl-about { padding: 14px var(--px) 36px; }
@@ -475,15 +498,16 @@ body { background: #121212; margin: 0; }
 /* ---------- desktop show details modal (>= 768px) ---------- */
 @media (min-width: 768px) {
   html { scrollbar-gutter: stable; }
-  html.modal-open, html.modal-open body { overflow: hidden; }
-  .app.has-sheet .mx-dock { left: 0; position: fixed; right: 0; }
+  /* only html: with body locked too, the page lost its height and jumped */
+  html.modal-open { overflow: hidden; }
   /* one fixed height for every show, with the previous / next buttons at its foot, so stepping through shows doesn't move them */
-  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); display: flex; flex-direction: column; height: min(calc(100dvh - 124px), 680px); left: 50%; max-height: min(calc(100dvh - 124px), 680px); padding: 28px 28px 20px; position: fixed; top: calc(50% - 34px); transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
+  .mx-sheet { animation: pop .24s cubic-bezier(.2,.8,.2,1) both; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; box-shadow: 0 24px 80px rgba(0, 0, 0, .65); display: flex; flex-direction: column; height: 680px; left: 50%; max-height: calc(100dvh - 124px - env(safe-area-inset-bottom, 0px)); padding: 28px 28px 20px; position: fixed; top: calc(50% - 34px - env(safe-area-inset-bottom, 0px) / 2); transform: translate(-50%, -50%); width: min(840px, calc(100vw - 48px)); }
   .mx-sheet[hidden] { display: none; }
   .mx-sh-grid { flex: 1 0 auto; }
   .mx-sh-nav { flex: 0 0 auto; }
   .mx-grab { display: none; }
-  .mx-x { right: 18px; top: 18px; }
+  .mx-pin { top: 0; }
+  .mx-x { right: -10px; top: -10px; }
   .mx-sh-grid { align-items: start; display: grid; gap: 28px; grid-template-columns: 300px minmax(0, 1fr); }
   .mx-sh-media { position: sticky; top: 0; }
   .mx-shcov { border-radius: 12px; height: 300px; margin: 0; width: 100%; }

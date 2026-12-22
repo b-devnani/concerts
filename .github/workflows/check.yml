@@ -1,0 +1,11 @@
+# Checks the files in contents/ on every push, so a slip sends an email instead of going unnoticed on the page
+name: Check the content
+on: push
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: node tools/check.js
