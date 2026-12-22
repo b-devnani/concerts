@@ -194,7 +194,7 @@
   }
 
   function sideA() {
-    return `<header class="pl-head">
+    return `<header class="pl-head pl-tint">
         <div class="pl-head-in">
           <button class="pl-mosaic" type="button" aria-pressed="false" aria-label="Turn the cover over">${mosaic()}<span class="pl-mosaic-hint" aria-hidden="true">↻</span></button>
           <div class="pl-head-copy">
@@ -364,7 +364,7 @@
     </li>`).join('');
   }
   function sideB() {
-    return `<div class="pl-b-band"><div class="pl-wrap">
+    return `<div class="pl-b-band pl-tint"><div class="pl-wrap">
         <div class="pl-b-head"><h2><span class="pl-lt">all-time</span></h2><p>${D.totals.artists} artists · ${D.totals.performances} performances</p></div>
         <div class="mx-chips" role="group" aria-label="Show">
           <button class="mx-fchip" type="button" data-filter="all" aria-pressed="true">all</button>
@@ -581,7 +581,14 @@
   const audio = new Audio();
   audio.preload = 'none';
   let loaded = null; // the id of the song in the audio element
-  function randomSong() { let s = cur; while (queue.length > 1 && s === cur) s = queue[Math.floor(Math.random() * queue.length)]; return s || queue[0]; }
+  const ready = () => Boolean(cur) && loaded === cur.id; // it's the song in the player
+  function randomSong() {
+    const others = queue.filter(s => !cur || s.id !== cur.id);
+    return others[Math.floor(Math.random() * others.length)] || queue[0];
+  }
+  // the next song is picked, and its album art fetched, ahead of time, so a skip fades straight to its colour
+  let upNext = null;
+  function pickNext() { upNext = randomSong(); if (upNext) new Image().src = songArt(upNext.id); }
   function mini() {
     return `<div class="pl-mini-swipe" aria-roledescription="swipe to change song" tabindex="0"><span class="pl-mini-cover"></span><div style="min-width:0"><div class="pl-mini-t"></div><div class="pl-mini-a"></div></div></div>
       <a class="pl-icon pl-mini-ext" target="_blank" rel="noopener" aria-label="Open on Spotify" title="Open on Spotify">${EXT}</a>
@@ -597,7 +604,7 @@
   };
   function showState() {
     if (!cur) return;
-    const on = !audio.paused && loaded === cur.id;
+    const on = ready() && !audio.paused;
     const btn = $('.pl-mini-play');
     btn.innerHTML = on ? PAUSE : PLAY;
     btn.classList.toggle('is-on', on);
@@ -621,16 +628,15 @@
     $('.pl-mini-a').textContent = cur.artists;
     const ext = $('.pl-mini-ext');
     if (ext) { ext.href = track(id); ext.setAttribute('aria-label', `Open ${cur.title} on Spotify`); }
-    $('.pl-mini-bar i').style.setProperty('--pct', '0%');
-    $('.pl-mini-bar').setAttribute('aria-valuenow', '0');
-    // the song's colour tints the header, the about page and the player: a made-up one first, then the album art's own
-    root.style.setProperty('--hc', look(id).c);
-    const img = $('.pl-mini-cover img');
-    if (img) {
-      const tint = () => { const c = artColour(img); if (c && cur && cur.id === id) root.style.setProperty('--hc', c); };
-      if (img.complete && img.naturalWidth) tint(); else img.addEventListener('load', tint, { once: true });
-    }
-    showState();
+    bar();
+    // the song's colour tints the header, side B, the about page and the player, fading from the last song's (see --hc in main.css).
+    // It's the album art's own colour, so it waits for the art; only a song without art gets a made-up one.
+    // The art is loaded apart from the player's cover, which the browser skips while about hides the player
+    const pic = new Image();
+    pic.src = songArt(id);
+    pic.decode().then(() => artColour(pic), () => null)
+      .then(c => { if (cur.id === id) $$('.pl-tint').forEach(el => el.style.setProperty('--hc', c || look(id).c)); });
+    pickNext(); showState();
   }
   // keeps the colour's hue but lifts dull or very dark ones, so the header reads like Spotify's (greys stay grey)
   function lively(r, g, b) {
@@ -673,7 +679,7 @@
     cur = s; paintSong();
     if (keepPlaying) play(); else audio.pause();
   }
-  const nextSong = () => setSong(randomSong());
+  const nextSong = () => setSong(upNext);
   const prevSong = () => { if (history.length) setSong(history.pop(), false); };
 
   // play() runs inside the tap itself, which is what lets phones start the sound
@@ -685,7 +691,7 @@
     audio.play().catch(() => $('.pl-mini-play').classList.remove('is-loading'));
   }
   function togglePlay() {
-    if (cur && loaded === cur.id && !audio.paused) audio.pause(); else play();
+    if (ready() && !audio.paused) audio.pause(); else play();
   }
   function playSong(s) {
     if (!s || !s.id) return;
@@ -695,16 +701,18 @@
     play();
   }
   const bar = () => {
-    const d = audio.duration, pct = d ? audio.currentTime / d * 100 : 0;
+    const d = ready() ? audio.duration : 0, pct = d ? audio.currentTime / d * 100 : 0;
     $('.pl-mini-bar i').style.setProperty('--pct', `${pct}%`);
     $('.pl-mini-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
   };
   audio.addEventListener('timeupdate', bar);
   audio.addEventListener('playing', () => { $('.pl-mini-play').classList.remove('is-loading'); showState(); });
   audio.addEventListener('waiting', () => $('.pl-mini-play').classList.add('is-loading'));
-  audio.addEventListener('pause', showState);
+  audio.addEventListener('pause', () => { if (audio.paused) $('.pl-mini-play').classList.remove('is-loading'); showState(); });
   audio.addEventListener('ended', () => { audio.currentTime = 0; bar(); showState(); });
-  audio.addEventListener('error', () => { $('.pl-mini-play').classList.remove('is-loading'); showState(); });
+  window.addEventListener('pagehide', () => audio.pause()); // or Safari shows it as playing when you come back to a silent page
+  // a clip that failed is forgotten, so the next tap on play loads it again
+  audio.addEventListener('error', () => { loaded = null; $('.pl-mini-play').classList.remove('is-loading'); showState(); });
 
   function wireSwipe() {
     const sw = $('.pl-mini-swipe');
@@ -730,17 +738,18 @@
       if (!cur || !cur.preview) return;
       const r = prog.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      if (loaded === cur.id && audio.duration) {
+      if (ready() && audio.duration) {
         audio.currentTime = ratio * audio.duration;
         bar();
       } else {
+        const id = cur.id; // the song may have changed by the time a clip has loaded
         play();
-        audio.addEventListener('loadedmetadata', () => { if (audio.duration) { audio.currentTime = ratio * audio.duration; bar(); } }, { once: true });
+        audio.addEventListener('loadedmetadata', () => { if (loaded === id && audio.duration) { audio.currentTime = ratio * audio.duration; bar(); } }, { once: true });
       }
     };
     prog.addEventListener('click', seek);
     prog.addEventListener('keydown', e => {
-      if (!audio.duration) return;
+      if (!ready() || !audio.duration) return;
       if (e.key === 'ArrowRight') { audio.currentTime = Math.min(audio.duration, audio.currentTime + 3); bar(); }
       if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 3); bar(); }
     });

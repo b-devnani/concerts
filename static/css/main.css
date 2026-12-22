@@ -1,6 +1,12 @@
 /* concerts: a playlist page. Side A has upcoming shows and the shows I've been to, side B the all-time lists,
    and "about" opens the intro with fav artists and fav concerts. The bar at the bottom is the only player. */
 :root { color-scheme: dark; }
+/* --hc is the colour of the song in the player. It's set on the four places it tints (.pl-tint): the header, side B's band,
+   the about page and the player. Registered as a colour so that it can fade: a gradient can't fade by itself, but one mixed
+   from a fading colour does. It isn't passed down to anything inside, or a slow phone would restyle the whole page for every
+   frame of the fade. It starts as the page's own black, and the first song's colour comes up from that */
+@property --hc { syntax: "<color>"; inherits: false; initial-value: #121212; }
+.pl-tint { --hc: #121212; transition: --hc .6s ease; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: #121212; margin: 0; }
 
@@ -17,10 +23,7 @@ body { background: #121212; margin: 0; }
   --wrap: 1200px; --px: 16px;
   --hole: #050505; --hole-ring: #333336; --hole-ink: #ffffff;
   --sheet: #1f1f1f;
-  /* --hc is the colour of the song in the player: it tints the header, the about page and the player */
-  --hc: #2d5bff;
-  --head: linear-gradient(180deg, color-mix(in srgb, var(--hc) 78%, #000) 0%, color-mix(in srgb, var(--hc) 26%, var(--bg)) 64%, var(--bg) 100%);
-  --mini: color-mix(in srgb, var(--hc) 50%, #121212); --mini-ink: #ffffff; --mini-mut: rgba(255, 255, 255, .74);
+  --mini-ink: #ffffff; --mini-mut: rgba(255, 255, 255, .74);
   background: var(--bg); color: var(--fg); display: flex; flex-direction: column; font-family: var(--ui); font-size: 15px; line-height: 1.45;
   margin: 0 auto; min-height: 100vh; min-height: 100dvh; overflow-x: clip; position: relative; width: 100%;
   -webkit-font-smoothing: antialiased;
@@ -76,7 +79,7 @@ body { background: #121212; margin: 0; }
 .pl-rec:not(.is-learned) .pl-rec-disc span { font-size: 11px; height: 15px; width: 15px; }
 
 /* header: four tiles that turn over to the all-time numbers */
-.pl-head { background: var(--head); padding: 64px 0 6px; }
+.pl-head { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 78%, #000) 0%, color-mix(in srgb, var(--hc) 26%, var(--bg)) 64%, var(--bg) 100%); padding: 64px 0 6px; }
 .pl-head-in { margin: 0 auto; max-width: var(--wrap); padding: 0 var(--px); width: 100%; }
 .pl-mosaic { background: none; border: 0; border-radius: var(--rc); box-shadow: 0 16px 40px rgba(0,0,0,.4); cursor: pointer; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 200px; margin: 0 auto 18px; overflow: hidden; padding: 0; position: relative; transition: transform .25s ease, box-shadow .25s ease; width: 200px; }
 .pl-mosaic-hint { align-items: center; background: rgba(0, 0, 0, .58); border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%; color: #fff; display: grid; font-size: 13px; font-weight: 700; height: 26px; opacity: .78; place-items: center; pointer-events: none; position: absolute; right: 8px; top: 8px; transition: opacity .2s, transform .25s; width: 26px; z-index: 4; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -208,11 +211,14 @@ body { background: #121212; margin: 0; }
 .mx-sh-pos { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* the player: swipe the song for another; play plays the song's 30-second clip */
-.pl-mini-in { align-items: center; background: var(--mini); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--mini-ink); display: grid; gap: 8px; grid-template-columns: 40px minmax(0, 1fr) auto auto; min-height: 56px; overflow: hidden; padding: 8px 8px 10px; position: relative; transition: background .35s; }
+.pl-mini-in { align-items: center; background: color-mix(in srgb, var(--hc) 50%, #121212); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.35); color: var(--mini-ink); display: grid; gap: 8px; grid-template-columns: 40px minmax(0, 1fr) auto auto; min-height: 56px; overflow: hidden; padding: 8px 8px 10px; position: relative; }
 .pl-mini-swipe { align-items: center; cursor: grab; display: grid; gap: 10px; grid-column: 1 / 3; grid-template-columns: 40px minmax(0, 1fr); touch-action: pan-y; user-select: none; }
 .pl-mini-swipe.is-drag { cursor: grabbing; }
 .pl-cover { border-radius: var(--rc); display: grid; height: 40px; overflow: hidden; place-items: center; width: 40px; }
 .pl-cover b { font-family: var(--cv-font); font-size: 15px; font-weight: var(--cv-w); }
+/* behind album art: a plain dark square, never the made-up cover, so nothing bright flashes while the art loads */
+.pl-cover.has-photo { background: rgba(0, 0, 0, .3); }
+.pl-cover.has-photo b { display: none; }
 .pl-mini-t { font-family: var(--t-font); font-size: 14px; font-weight: var(--t-w); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-mini-a { color: var(--mini-mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-mini-play { background: var(--play-bg); border: 0; border-radius: 50%; color: var(--play-ink); cursor: pointer; display: grid; height: 38px; padding: 0; place-items: center; text-decoration: none; transition: transform .15s; width: 38px; }
@@ -383,10 +389,8 @@ body { background: #121212; margin: 0; }
 
 /* ---------- tablets & small laptops (>= 680px) ---------- */
 @media (min-width: 680px) {
-  .app {
-    --px: 24px;
-    --head: linear-gradient(180deg, color-mix(in srgb, var(--hc) 74%, #000) 0%, color-mix(in srgb, var(--hc) 22%, var(--bg)) 66%, var(--bg) 100%);
-  }
+  .app { --px: 24px; }
+  .pl-head { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 74%, #000) 0%, color-mix(in srgb, var(--hc) 22%, var(--bg)) 66%, var(--bg) 100%); }
   .pl-bar > * { margin-top: 14px; }
 
   /* Spotify-style horizontal playlist hero */
