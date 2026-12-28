@@ -123,7 +123,7 @@
       // a new show counts as soon as it's added, even before its artist's "(x2)" is raised
       const rows = known[name] || [], count = Math.max(times ? Number(times[1]) : 1, rows.length);
       const punches = [...rows, ...Array(count - rows.length).fill(null)];
-      // a performance's note ("Opener with Rema") goes next to the name, with its year when it's one of several
+      // a performance's note ("Opener for Rema") goes next to the name, with its year when it's one of several
       if (!note) note = rows.filter(p => p.note).map(p => count > 1 && p.year ? `${p.note}, ${p.year}` : p.note).join(' · ') || null;
       return { name, note, count, punches, photo: artistPhoto(name) };
     });
