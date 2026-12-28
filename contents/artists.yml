@@ -477,7 +477,7 @@ punch_details:
     - year: 2024
       score: 8
       place: "NYC"
-      note: "HEIS Listening Party"
+      # the HEIS Listening Party; Bhagya asked not to show this next to the name
   "Rosalia":
     - year: 2023
       score: 6
